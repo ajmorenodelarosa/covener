@@ -28,79 +28,111 @@ source of truth, the conversation is the interface, and humans approve.
   `architecture` ship as templates to fill in
 - State model: `.covener/states.yaml`; role mapping and who approves each gate: `.covener/config.yaml`
 
-Rules for every agent:
+### The cycle
 
-1. Work happens inside a change. Start one with `covener change start <name> --spec <id>` (or
-   `--bug`, `--task`); it refuses an item that is not ready or is already in an open change.
-2. Implementation, tests and reviews happen only for the items the open change lists. A spec that is
-   approved, in a change or done is not edited: changes to it are proposed to the Product agent.
-   Code delivered by another open change is edited only where this change's own item requires it,
-   said in `design.md` and recorded in `implementation.md`; rework of the other change is not this
-   change's to do and keeps waiting for the human's review.
-3. Design before tasks, tasks before code. A change delivers its item whole: every acceptance
-   criterion, in every layer it touches, and the plan has as many steps as that takes. The engineer
-   writes `design.md` as a draft and stops; the human edits it, asks for changes in the conversation
-   and sets `status: approved`. Then the engineer writes the plan in `tasks.md` and stops again until
-   the human approves it. A change too small for a design has no `design.md`, and a bug usually has
-   none: its spec already says what the behaviour must be, so one is written when the fix carries a
-   real choice (more than one reasonable approach, a change to the shape of the system, or a pattern
-   the same class of bug will follow), opening with one line saying which.
-   A design names components, boundaries and decisions with their reason, and stops there: behaviour
-   rules, validation tables, parsing, error handling, file lists and tests belong to `tasks.md` and
-   the code, and a design carrying them goes back unread. Variants — days, zones, sizes, locales —
-   are proved by one parameterised test over their equivalence classes plus one end-to-end run:
-   criteria, plans and reviews never multiply the same evidence over a matrix. Feedback is given in
-   the conversation and incorporated in the file, never logged, and `design.md` carries no open
-   questions: engineering decisions are the engineer's to take and write down. `approvals:` in
-   `.covener/config.yaml` may delegate the design gate, the tasks gate or both to the reviewer: the
-   engineer then hands the file to the reviewer, who approves it with `status: approved` and
-   `approved-by: reviewer` or asks for changes, and escalates to the human only when
-   `skills/architecture/SKILL.md` is still the template, after two rounds without agreement, or when
-   the item itself contradicts another item. The implementation is approved by the human, unless
-   `approvals: {implementation: off}` removes that gate (rule 6).
-4. Agents never set `status: approved` on any file, except the reviewer on a gate `approvals:`
-   delegates to it, signed `approved-by: reviewer`. Record what you did, decided and found in the
-   change's `implementation.md`, short and useful, never chat logs; tick tasks as you finish them.
-5. When every task is ticked and QA and the reviewer pass, set `implementation.md` to
-   `status: review`, commit the change (code, tests and its three files, one commit named after
-   the change) and tell the human what to evaluate. Rework the human asks for goes into
-   `tasks.md` as tasks under `## Rework`; rework after a failing verdict works the same way and
-   holds only what the verdict names; the change is back in review, with a new commit, once
-   they are ticked. Nothing waits for review uncommitted: the reviewer reads the commit's diff,
-   and a `git checkout` must not be able to lose a day's work.
-6. After the human sets `implementation.md` to `status: approved`, close the change with
-   `covener change archive <name>`: it marks the items done and moves the change to the archive. It
-   refuses without that approval, and while a task is open. Commit the archive. With
-   `approvals: {implementation: off}` no one approves the implementation: once the change is in
-   review and committed, the engineer runs `covener change archive <name>` right away. It closes
-   the change only when every task is ticked, the design and the plan are approved, the latest QA
-   and review verdicts pass and nothing is uncommitted, and it leaves `status: review` with
-   `approval: off` in `implementation.md`, so the record never claims an approval that did not
-   happen. With the gate off, a verdict is what closes the change: what this change introduced or
-   left unmet is a `fail`, what predates it is registered as a bug and never blocks, and what needs
-   a person is escalated, never left as a note.
-7. A trivial fix (one place, no design decision) needs no bug file and no change: do it, test it, say so.
-8. Never state what a regulation or document says without evidence from `knowledge/`; if there is
+One owner per step. A gate is approved in the file itself, by the human or by whoever
+`.covener/config.yaml` delegates it to. Agents never set `status: approved` on any file, except the
+reviewer on a delegated gate, signed `approved-by: reviewer`.
+
+| # | Step | Owner | Output | Gate |
+|---|---|---|---|---|
+| 1 | Item | product | a spec (criteria and edge cases), a bug or a task | the human approves the spec |
+| 2 | Start | human or planner | `covener change start <name> --spec <id>` (or `--bug`, `--task`) | the CLI refuses an item that is not ready or already in an open change |
+| 3 | Design | engineer | `design.md`, when the change needs one (*A design is shape*) | human, or the reviewer when delegated |
+| 4 | Plan | engineer | `tasks.md`: one checkbox per step, in order, each naming the criterion, expected behaviour or done-when it serves | human or reviewer; with both gates delegated, design and plan are handed together and judged in one pass |
+| 5 | Build | engineer | code and tests, tasks ticked as finished, the suite run once over the final state with its commands and exit codes in `implementation.md` | — |
+| 6 | Verify | qa and reviewer, in parallel, independent of each other | a `## QA` and a `## Review` entry, each with `Verdict: pass / pass with notes / fail` | — |
+| 7 | Hand over | engineer | `implementation.md` to `status: review`, one commit named after the change (code, tests and its three files) | the human approves `implementation.md`, unless `approvals: {implementation: off}` |
+| 8 | Close | anyone | `covener change archive <name>`, then commit the archive | the CLI refuses while a gate or a task is open |
+
+**Gates.** Feedback is given in the conversation and incorporated in the file, never logged. At a
+delegated gate the engineer hands the file to the reviewer, who approves it in the front matter or
+says exactly what must change, and escalates to the human only when `skills/architecture/SKILL.md`
+is still the shipped template, after two rounds without agreement, or when the item itself
+contradicts another item or a cited source. With `approvals: {implementation: off}` no one approves
+the implementation: once the change is in review and committed, the engineer archives right away;
+the CLI closes it only when every task is ticked, design and plan are approved, the latest QA and
+review verdicts pass and nothing anywhere is uncommitted, and it writes `approval: off` next to
+`status: review`, so the record never claims an approval that did not happen.
+
+### Policies
+
+**Evidence runs once, and each piece has one owner.** The engineer runs the suite, once, over the
+change's final state, and records it; QA re-runs only what is missing, not from the final state, or
+in contradiction with what it sees, and says which of the three; the reviewer reads, and runs only
+the targeted checks its own reading calls for; CI re-runs the suite regardless. Evidence is per
+equivalence class, never a matrix: a criterion is a property with its worst case, not a list of
+runs; variants — days, zones, sizes, locales — are proved by one parameterised test over the
+classes plus one end-to-end run on the current build; scope follows the diff, and the round is
+sized to the item's priority. A step that turns out to repeat evidence already recorded — a matrix
+of runs, endless flaky retries — stops, and the deviation is proposed, not paid in full.
+
+**A verdict judges the change, not the codebase.** `fail` is exactly four things: a criterion of
+the change's items without evidence in a layer it touches, a defect the diff introduces,
+unrequested behaviour, or a requirement deferred to later. A defect that predates the change — even
+one the verification uncovered, even one that breaks a skill rule — is named in the entry and
+reported for the Product agent to register as a bug; it never blocks, and a skill rule binds the
+code the change touches, not the codebase retroactively. When the item's own expected behaviour
+covers the path, that is the first case, not a pre-existing defect. `pass with notes` means nothing
+in the notes has to be fixed; with the implementation gate off, a passing pair of verdicts is what
+closes the change, and what needs a person is escalated, never left as a note.
+
+**A design is shape, not behaviour.** It names components, boundaries and decisions with their
+reason, in a five-minute read, and stops there: behaviour rules, validation tables, parsing, error
+handling, ports, file lists, line numbers and tests belong to `tasks.md` and the code, and a design
+carrying them goes back unread. It carries no open questions: engineering decisions are the
+engineer's to take and write down. A change too small for a design has none, and a bug usually has
+none: one is written when the fix carries a real choice — more than one reasonable approach, a
+change to the shape of the system, or a pattern the same class of bug will follow — and opens with
+one line saying which.
+
+**A fix stays a fix.** For a bug the plan is the smallest diff that delivers the expected
+behaviour, regression test first; the refactor the fix suggests — migrating callers, a stricter
+signature everywhere, a new lint rule — is proposed as a `tasks/<id>.md` item, never carried along.
+Rework holds only what the failing verdict or the human names; anything else anyone would like
+improved is a follow-up in the recap.
+
+**A handoff is the change and the question.** Whoever hands work to an agent names the change, the
+item and the question or decision to judge, in two or three lines. The criteria, the conventions
+and these rules already live in the repository: a handoff that enumerates checks, restates rules or
+lists artefacts to look at widens the work instead of aiming it.
+
+**The record is the interface.** Entries in `implementation.md` are short and useful, never chat
+logs; no secrets anywhere, refer to their location. QA and the reviewer may be writing at the same
+time: reread the file right before writing and append at the end, never rewrite it. A decision that
+outlives the change becomes one line under Decisions in `skills/architecture/SKILL.md`, in that
+same change; a problem found twice becomes a proposed line in the relevant skill. Skills are how
+this project's conventions and its architecture accumulate.
+
+### Rules
+
+1. Work happens inside a change, on the items it lists and nothing else. Exception: a trivial fix
+   the human asks for (one place, no design decision) is done directly, with a test, and reported;
+   no bug file, no change.
+2. A spec that is approved, in a change or done is not edited: propose the change to the Product
+   agent. Code delivered by another open change is edited only where this change's own item
+   requires it, said in `design.md` and recorded in `implementation.md`; the other change's rework
+   is not this change's to do and keeps waiting for its review.
+3. Nothing waits for review uncommitted: the reviewer reads the commit's diff, and a `git checkout`
+   must not be able to lose a day's work. One commit per change at review, one per rework, one for
+   the archive.
+4. Never state what a regulation or document says without evidence from `knowledge/`; if there is
    none, say so. Items that depend on such a statement cite it in `references:`.
-9. The `status` tool (or `covener status`) lists the backlog, the open changes, the skills, what is
-   next and what is inconsistent; use it before starting work and after changing statuses.
-10. When a review finds the same problem twice, the fix is a line in the relevant skill, proposed to the
-    human. A decision that outlives its change becomes a line under Decisions in
-    `skills/architecture/SKILL.md`, in that same change. Skills are how this project's conventions
-    and its architecture accumulate.
+5. Use the `status` tool (or `covener status`) before starting work and after changing statuses: it
+   lists the backlog, the open changes, the skills, what is next and what is inconsistent.
 
 Unattended runs. When the human asks for the backlog to be run without them and `approvals:`
 delegates the design and the tasks to the reviewer, the agents take every routine decision
 themselves and record it under `## Decisions` in `implementation.md`, which the human reads when
 they approve the implementation: that is the only human gate left, and with
 `approvals: {implementation: off}` there is none: each change is archived as soon as it passes,
-nothing stacks, and the human reads the archive when they choose. The planner takes the first
-item of the ordered backlog, never skips one, and moves to the next as soon as a change is in
-review or archived. The run works on one branch, with one commit per change when it reaches review and one
+nothing stacks, and the human reads the archive when they choose. The planner takes the first item
+of the ordered backlog, never skips one, and moves to the next as soon as a change is in review or
+archived. The run works on one branch, with one commit per change when it reaches review and one
 per rework; a branch per change is for the flow the human drives, since rework on a stacked change
 would mean rebasing every change above it. The run stops when the reviewer escalates, when QA or
 the reviewer fail the same change twice, when the backlog is empty, or when as many changes as the
-human allowed are waiting for
-them ("until three changes wait for me"; no number means no cap). Every change waiting unapproved
-is code the next one builds on and the human may still send back: approve and archive early. No
-agent reads the files of other changes, open or archived; what outlived them is in the skills.
+human allowed are waiting for them ("until three changes wait for me"; no number means no cap).
+Every change waiting unapproved is code the next one builds on and the human may still send back:
+approve and archive early. No agent reads the files of other changes, open or archived; what
+outlived them is in the skills.

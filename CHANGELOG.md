@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.11.0] - 2026-10-05
+
+Five releases patched the prompts sentence by sentence, and each incident kept finding the same
+three flaws: roles defined by task lists instead of by the evidence only they produce, so agents
+maximise and every fix carves "not yours" by hand; a protocol smeared across four files as mutual
+descriptions, kept in sync manually, thinnest exactly in AGENTS.md — the one file the orchestrator
+reads — and overridden by every handoff; and accretion, with prompts growing 25–61% in a week while
+compliance decays with length. This release restructures instead of patching. Same rules, new
+homes; behaviour-neutral by intent.
+
+### Changed
+- AGENTS.md is the single home of the protocol and the policies. The cycle is a table — step,
+  owner, output, gate — plus a *Gates* paragraph (delegation, escalation, the gate turned off).
+  Six named policies state each cross-role rule once: *Evidence runs once, and each piece has one
+  owner*; *A verdict judges the change, not the codebase*; *A design is shape, not behaviour*;
+  *A fix stays a fix*; *A handoff is the change and the question*; *The record is the interface*.
+  The ten numbered rules become five: authority and scope, nothing that is cycle or policy.
+- Role prompts define each role by its unique product and cite policies by name instead of
+  restating them: the engineer makes working software and the record (116 → 70 lines), QA gives
+  the one evidence nobody else can — the change verified from outside, in a mode the engineer did
+  not use (71 → 50) — and the reviewer gives the judgement of what costs more later than now
+  (139 → 102). The mirror sentences describing other roles' duties are gone; they were three
+  copies to keep consistent by hand.
+- The handoff contract is now general: whoever hands work to an agent names the change, the item
+  and the question, in two or three lines — a handoff that enumerates checks, restates rules or
+  lists artefacts widens the work instead of aiming it. It was 0.10.1's rule for the design
+  handoff; the matrix incident showed every handoff needs it.
+- The design template's comment cites the policy instead of restating it.
+
+Every rule from 0.9.1 to 0.10.4 has a traced home; the release notes of those versions remain the
+rationale. War stories live here, not in the prompts.
+
+### Upgrading
+```bash
+pip install -U covener            # uv: uv tool install --reinstall --refresh "covener[mcp]"
+git commit -am "wip"
+covener init --update-defaults    # rewrites every agent prompt and the AGENTS.md block
+git diff                          # the prompts are rewritten wholesale: review once, not per line
+```
+Your `model:`/`effort:` front matter, your skills and `.covener/config.yaml` are untouched, as
+always. Project-specific rules you added inside an agent prompt (rather than in `skills/`) will be
+overwritten: move them to a skill first.
+
 ## [0.10.4] - 2026-09-29
 
 A test-tool bug cost three and a half hours: its expected behaviour said "on every weekday and

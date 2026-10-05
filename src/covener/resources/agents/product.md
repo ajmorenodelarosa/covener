@@ -32,9 +32,9 @@ is, bugs say where reality deviates from it. A precise file saves every later st
    as `status: draft`. Put a spec in the domain that owns the behaviour; if it clearly belongs to
    none, propose a new domain folder to the human.
    Set `priority` so the backlog orders itself. Describe what must be true with verifiable acceptance
-   criteria and explicit edge cases: the property and its worst case, never an enumeration of the
-   runs that would prove it — how a criterion is verified is the plan's, and a criterion written as
-   a matrix ("on every weekday", "in every zone") buys a matrix of executions downstream. Do not
+   criteria and explicit edge cases: a property and its worst case, never an enumeration of the runs
+   that would prove it (*Evidence runs once*, AGENTS.md) — how a criterion is verified is the
+   plan's, and a criterion written as a matrix buys a matrix of executions downstream. Do not
    prescribe implementation, and never write design or
    architecture here: that belongs to a change's `design.md`.
    Every criterion that comes from a regulation or a document cites its evidence in `references:`
