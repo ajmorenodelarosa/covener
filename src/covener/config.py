@@ -26,6 +26,12 @@ GATE_VALUES: dict[str, tuple[str, ...]] = {
     "implementation": ("human", "off"),
 }
 APPROVERS: tuple[str, ...] = ("human", "reviewer")  # who may sign `approved-by` on design.md and tasks.md
+# `status` warns about a skill file over this size. 30,000 bytes is about 7,500 tokens read on every
+# use, and the size past which a harness's shell tool may hand an agent only the first part of a file,
+# with no error; the Agent Skills guidance for a SKILL.md is 5,000 tokens, so this marks a file that
+# is too long, not one that is merely full.
+DEFAULT_SKILL_BYTES = 30_000
+SKILL_BYTES_KEY = "max-bytes"
 
 # The fixed Covener layout.
 PATHS: dict[str, str] = {
@@ -51,6 +57,7 @@ class Config:
     tools: list[str] = field(default_factory=lambda: ["claude", "cursor"])
     # gate -> "human" (default) or "reviewer": who may set `status: approved` on design.md and tasks.md.
     approvals: dict[str, str] = field(default_factory=lambda: dict.fromkeys(GATES, "human"))
+    skill_bytes: int = DEFAULT_SKILL_BYTES  # the byte budget of a skill file; 0 turns the warning off
 
     @property
     def paths(self) -> dict[str, str]:
@@ -66,6 +73,7 @@ class Config:
             "agents": dict(self.agents),
             "tools": list(self.tools),
             "approvals": dict(self.approvals),
+            "skills": {SKILL_BYTES_KEY: self.skill_bytes},
         }
 
     def render(self) -> str:
@@ -77,6 +85,8 @@ class Config:
             "# - approvals: who approves each file of a change. design and tasks: `human` (default)\n"
             "#   or `reviewer`. implementation: `human` (default) or `off`, which closes a change with\n"
             "#   no approval once QA and the reviewer pass; the archive records `approval: off`.\n"
+            "# - skills.max-bytes: `covener status` warns `skill.too-long` about a skill file (SKILL.md or\n"
+            "#   a Markdown file beside it) over this many bytes; 0 turns the warning off.\n"
         )
         return header + yaml.safe_dump(self.to_dict(), sort_keys=False)
 
@@ -125,7 +135,16 @@ def from_dict(data: dict[str, Any]) -> Config:
             raise ConfigError(f"approvals.{gate} is 'reviewer' but the reviewer role is off")
         config.approvals[gate] = value
 
-    unknown = set(data) - {"version", "agents", "tools", "approvals"}
+    skills = _expect_mapping(data.get("skills"), "skills")
+    if set(skills) - {SKILL_BYTES_KEY}:
+        raise ConfigError(f"unknown key(s) under 'skills': {', '.join(sorted(set(skills) - {SKILL_BYTES_KEY}))}")
+    budget = skills.get(SKILL_BYTES_KEY, DEFAULT_SKILL_BYTES)
+    budget = 0 if budget is False else budget  # YAML reads a bare `off` as false
+    if isinstance(budget, bool) or not isinstance(budget, int) or budget < 0:
+        raise ConfigError(f"skills.{SKILL_BYTES_KEY} must be a number of bytes, or 0 to turn the warning off")
+    config.skill_bytes = budget
+
+    unknown = set(data) - {"version", "agents", "tools", "approvals", "skills"}
     if unknown:
         raise ConfigError(f"unknown configuration key(s): {', '.join(sorted(unknown))}")
     return config

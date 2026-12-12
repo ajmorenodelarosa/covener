@@ -29,11 +29,14 @@ Authentication, authorisation, tenancy, configuration, feature flags, observabil
 handled, so no change reinvents it.
 
 ## Decisions
-Decisions that constrain future changes, newest last, one line each with the date and the change
-that took it. The engineer adds the line in the same change, before it goes to review.
+Decisions that constrain future changes, one line each with the date and the change that took it,
+added by the engineer in that same change. A decision earns its line only when it is hard to
+reverse, would surprise someone without the context, and came out of a real alternative; the rest
+stay in the change's record. One that changes an earlier decision replaces it in place: git keeps
+the old one.
 - 2026-09-20 (account-closure) Retained KYC records live in a restricted store that only compliance reads.
 
 ## Design checklist
 - [ ] The design names the parts it touches and crosses no boundary listed above
 - [ ] New data has an owner
-- [ ] A decision that outlives the change is added under Decisions
+- [ ] A decision that meets the bar above is under Decisions, in place of the one it changes

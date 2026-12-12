@@ -27,6 +27,19 @@ Every field and section below is optional: a repository that uses none of them b
   large item, up to three medium or up to six small items of one domain in one change; an item
   with no size goes alone. Item references may be written `task x` as well as `task: x`, in a
   change's `items:` too.
+- **A bar for decisions.** A decision is recorded under Decisions in the architecture skill only
+  when it is hard to reverse, would surprise someone without the context, and came out of a real
+  alternative; one that changes an earlier decision replaces it in place, and git keeps the old
+  one. In AGENTS.md's *The record is the interface*, the engineer's and the reviewer's prompts and
+  the architecture skill template (a skill you already filled in is yours and is not touched). A
+  convention broken twice, when a machine can check it, is proposed as a `task:` follow-up for the
+  check instead of another skill line.
+- **`skill.too-long`.** `status` warns when a `SKILL.md`, or a Markdown file beside it in the
+  skill's folder, is over a byte budget: 30,000 by default, `skills: {max-bytes: N}` in
+  `.covener/config.yaml` to change it, `0` to turn it off. The default is about 7,500 tokens read
+  on every use, well above the 5,000 the Agent Skills guidance suggests for a `SKILL.md`, and the
+  size past which a harness's shell tool may return only the first part of a file with no error:
+  it marks a file that is too long, not one that is merely full.
 
 ## [0.11.0] - 2026-10-05
 

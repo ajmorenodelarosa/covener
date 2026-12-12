@@ -106,10 +106,12 @@ time: reread the file right before writing and append at the end, never rewrite 
 change found and does not fix is one line under `## Follow-ups`,
 `- bug|task: <the property in one line> — <place> (qa|review|engineer)`, which Product closes by
 appending `-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`; `status` lists the open ones,
-archived changes included, and they never block an archive. A decision that outlives the change
-becomes one line under Decisions in `skills/architecture/SKILL.md`, in that same change; a problem
-found twice becomes a proposed line in the relevant skill. Skills are how this project's
-conventions and its architecture accumulate.
+archived changes included, and they never block an archive. A decision becomes one line under
+Decisions in `skills/architecture/SKILL.md`, in that same change, only when it is hard to reverse,
+would surprise someone without the context and came out of a real alternative; one that changes an
+earlier decision replaces it in place, and git keeps the old one. A convention broken twice becomes
+a proposed line in the relevant skill, or, when a machine can check it, a `task:` follow-up for the
+check and no line. Skills are how this project's conventions and its architecture accumulate.
 
 ### Rules
 

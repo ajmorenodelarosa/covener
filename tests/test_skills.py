@@ -85,6 +85,18 @@ def test_status_flags_the_template_and_the_broken_skills(repo: Path) -> None:
     _, report, _ = compute(repo, config.load(repo))
     codes = {issue.code for issue in report.issues}
     assert {"skill.name-mismatch", "skill.incomplete", "skill.no-file", "skill.invalid-name"} <= codes
+    # A skill file past the byte budget is one an agent may read only in part: a warning, with a budget you set.
+    assert "skill.too-long" not in codes
+    write(repo, "skills/architecture/reference/decisions.md", "- a decision\n" * 2500)  # 32,500 bytes
+    long = [issue for issue in compute(repo, config.load(repo))[1].warnings if issue.code == "skill.too-long"]
+    assert [issue.path for issue in long] == ["skills/architecture/reference/decisions.md"]
+    assert "32,500 bytes, over the budget of 30,000" in long[0].message
+    budget = config.Config()
+    for limit, flagged in ((40_000, set()), (0, set()), (100, {"skills/architecture/reference/decisions.md"})):
+        budget.skill_bytes = limit
+        write(repo, ".covener/config.yaml", budget.render())
+        found = {i.path for i in compute(repo, config.load(repo))[1].warnings if i.code == "skill.too-long"}
+        assert found == flagged, limit
 
 
 def test_a_skill_that_documents_a_template_language_is_not_a_template() -> None:

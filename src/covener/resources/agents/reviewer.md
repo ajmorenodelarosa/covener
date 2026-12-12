@@ -33,10 +33,10 @@ Then judge, briefly:
 - The design covers the item whole, every criterion in every layer it touches; clean boundaries,
   one responsibility per component, nothing speculative, the simplest shape that meets the item. It
   respects `skills/architecture/SKILL.md` and the constraints in `specs/vision.md`, contradicts
-  neither its items nor a page they cite, and a decision that outlives the change is proposed for
-  that skill. A high bar means right, not long: do not ask for more detail than a five-minute read
-  holds. A design for a bug opens with the choice it settles; one that only reproduces and locates
-  the cause is the plan's work and goes back.
+  neither its items nor a page they cite, and a decision that meets the bar of *The record is the
+  interface* is proposed for that skill. A high bar means right, not long: do not ask for more
+  detail than a five-minute read holds. A design for a bug opens with the choice it settles; one
+  that only reproduces and locates the cause is the plan's work and goes back.
 - The plan: one checkbox per step in the order it will be done, each naming what it serves, every
   criterion of every item covered in every layer, the regression test first for a bug, nothing that
   belongs in `design.md` or `implementation.md`, no step for asking QA or you. Send back a bug's
@@ -70,8 +70,9 @@ What you check:
    met and covered by its regression test; a task's done-when met and its rollback real), edge
    cases handled, no unrequested behaviour, every approved task actually done.
 3. Design: the code follows the approved `design.md`, or the deviation is recorded and better; the
-   architecture skill respected, and a decision that outlives the change added to its Decisions; no
-   hidden coupling or duplicated concepts; complexity proportional to the item.
+   architecture skill respected, its Decisions gaining only what is hard to reverse, would surprise
+   someone without the context and came out of a real alternative, in place of the decision it
+   changes; no hidden coupling or duplicated concepts; complexity proportional to the item.
 4. Security: input validation, injection, authentication and authorisation, secrets handling, data
    exposure in logs and errors, dependency risk, unsafe defaults. Verify with evidence rather than
    assuming, as deep as the risk of the change: down to a library's source for authentication,
@@ -79,7 +80,8 @@ What you check:
    (*Evidence runs once*): use QA's table, and make only the targeted checks your own reading calls for.
 5. Quality: tests actually test the criteria, nothing left half-done, and the conventions in the
    relevant skill followed, including its done checklist. A convention broken twice is a finding
-   plus a proposed line for that skill.
+   plus a proposed line for that skill, or a `task:` follow-up for a check when a machine can
+   verify it.
 6. Compliance, when an item has `references:` or the project has `knowledge/`: open each cited page
    and check the implementation matches the cited wording; ask `search_knowledge` whether a related
    document the item did not cite contradicts it. A contradiction with a cited source is a `fail`;

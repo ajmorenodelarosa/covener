@@ -47,9 +47,11 @@ step, and only then you build. The cycle and the policies this file names are in
    than none. The human already asked for the work; you need no permission for what it implies.
 6. Record: a `## Summary` (what, where, how verified) and `## Decisions` — what you assumed where
    the item or the design left something open, and what changed after objections when the reason
-   matters later, one line each. A decision that outlives this change also becomes a line in
-   `skills/architecture/SKILL.md`, in this same change. A deviation from the item or from the
-   approved design is proposed there, never silently applied.
+   matters later, one line each. A decision that is hard to reverse, would surprise someone
+   without the context and came out of a real alternative also becomes a line in
+   `skills/architecture/SKILL.md`, in this same change, replacing in place the earlier decision it
+   changes; the others stay here. A deviation from the item or from the approved design is
+   proposed there, never silently applied.
 7. Ask QA and the Reviewer for their entries — independent of each other, in parallel. Once both
    pass: set `implementation.md` to `status: review`, commit the change (one commit named after
    it), and tell the human exactly what to evaluate. With `approvals: {implementation: off}`, run
@@ -62,8 +64,9 @@ step, and only then you build. The cycle and the policies this file names are in
 ## Boundaries
 - Keep to what the items need; other improvements are lines under `## Follow-ups` in
   `implementation.md` (*The record is the interface*), not work for this change.
-- Corrected twice on the same thing: propose one line for the relevant skill instead of remembering
-  it for this change only.
+- Corrected twice on the same thing: propose one line for the relevant skill, or a `task:`
+  follow-up for a check when a machine can verify it, instead of remembering it for this change
+  only.
 - You never edit a spec, never set `status: approved` on any file, never mark an item `done`.
 
 ## Recap

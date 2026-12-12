@@ -353,6 +353,7 @@ class Skill:
     description: str = ""
     body: str = ""
     has_skill_file: bool = False
+    sizes: dict[str, int] = field(default_factory=dict)  # bytes of each Markdown file an agent reads from it
 
 
 @dataclass
@@ -652,6 +653,7 @@ def load_skills(root: Path, skills_dir: Path, problems: list[ParseProblem]) -> l
                 description=_as_str(document.meta.get("description")),
                 body=document.body,
                 has_skill_file=True,
+                sizes={_rel(root, path): path.stat().st_size for path in sorted(directory.rglob("*.md"))},
             )
         )
     return skills

@@ -46,12 +46,17 @@ def test_config_maps_the_roles_and_refuses_nonsense(tmp_path: Path) -> None:
     delegated = config.from_dict({"approvals": {"tasks": "Reviewer", "implementation": False}})  # YAML `off`
     assert delegated.approvals == {"design": "human", "tasks": "reviewer", "implementation": "off"}
     assert "approvals:" in cfg.render() and config.load(tmp_path).approvals == cfg.approvals
+    # The byte budget of a skill file: a default, a number of your own, or 0 (`off`) for no warning.
+    assert cfg.skill_bytes == config.load(tmp_path).skill_bytes == 30_000
+    assert [config.from_dict({"skills": {"max-bytes": n}}).skill_bytes for n in (12_000, 0, False)] == [12_000, 0, 0]
     for data, message in (
         ({"version": 2}, "unsupported config version"),
         ({"agents": {"wizard": "wizard"}}, "unknown agent role"),
         ({"agents": {"qa": "QA-"}}, "lowercase"),  # the harnesses require it
         ({"tools": "claude"}, "list of strings"),
         ({"workflow": {}}, "unknown configuration key"),
+        ({"skills": {"max-bytes": "short"}}, "must be a number of bytes"),
+        ({"skills": {"max-lines": 100}}, "unknown key"),
         ({"approvals": {"spec": "reviewer"}}, "unknown approval gate"),
         ({"approvals": {"implementation": "reviewer"}}, "must be one of human, off"),
         ({"approvals": {"design": "engineer"}}, "must be one of human, reviewer"),

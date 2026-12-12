@@ -42,8 +42,8 @@ Claude Code, Cursor or any tool that reads `AGENTS.md` into a development team y
 - **Skills carry your conventions.** `skills/<name>/SKILL.md` in the Agent Skills open standard,
   linked one by one into `.claude/skills` (Claude Code) and `.agents/skills` (Cursor, Codex,
   Copilot). `frontend`, `backend` and `architecture` ship as templates to fill in; a convention
-  broken twice becomes a line in one of them, and a decision that outlives its change becomes a line
-  in `architecture`.
+  broken twice becomes a line in one of them, or a check when a machine can verify it, and a
+  decision that is hard to reverse becomes a line in `architecture`.
 - **Knowledge is evidence.** Regulations and contracts in `knowledge/` become a page-anchored corpus
   with a citation graph; specs cite `file#page-N`, the reviewer verifies, and `status` flags dangling
   references.
@@ -242,7 +242,10 @@ this way is as trustworthy as QA and the reviewer; in a regulated product, keep 
 change must respect, the shape of the system, its boundaries, the patterns it uses and the decisions
 already taken, lives in `skills/architecture/SKILL.md`: the engineer reads it before designing, the
 reviewer judges the design against it, and a decision that outlives a change is added to it in that
-same change, so the next engineer inherits it instead of digging through the archive.
+same change, so the next engineer inherits it instead of digging through the archive. The bar is
+deliberate: a decision is recorded only when it is hard to reverse, would surprise someone without
+the context, and came out of a real alternative. One that changes an earlier decision replaces it
+in place, and git keeps the old one, so the list stays what is in force rather than a log.
 
 `tasks.md` after your approval, and `implementation.md` once the engineer has asked for your review:
 
@@ -596,8 +599,21 @@ the layer it is touching before writing code, and follows their checklists. QA t
 expectations from the same file, which is also where your project says which check covers which
 layer, so QA can tell what a diff puts in scope. Skills are never overwritten by an upgrade, so
 that scoping is yours to keep. The reviewer checks the change against them, and when a convention
-is broken twice, the finding comes with one proposed line for the skill. That is how a project's
-conventions accumulate instead of being re-explained every session.
+is broken twice, the finding comes with one proposed line for the skill, or, when a machine can
+check the rule, with a task for that check instead. That is how a project's conventions accumulate
+instead of being re-explained every session.
+
+Accumulating has a cost: a skill is read whole, every time. `status` warns `skill.too-long` when a
+`SKILL.md`, or a Markdown file beside it, passes 30,000 bytes. That is about 7,500 tokens, well
+above the 5,000 the Agent Skills guidance suggests for a `SKILL.md`, and the size past which a
+harness's shell tool may hand an agent only the first part of a file without saying so. Set your
+own budget, or `0` for none:
+
+```yaml
+# .covener/config.yaml
+skills:
+  max-bytes: 20000
+```
 
 Writing one that actually fires: the description is a routing rule in the third person, saying what
 it covers **and** when to use it; one job per skill; `SKILL.md` short, with detail in `reference/`;

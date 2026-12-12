@@ -94,11 +94,21 @@ def _check_agents(repo: Repository, report: Report) -> None:
 
 
 def _check_skills(repo: Repository, report: Report) -> None:
-    """Skills follow the Agent Skills open standard: name matching the folder, and a description."""
+    """Skills follow the Agent Skills open standard: name matching the folder, and a description.
+    A file an agent must read whole stays within the byte budget."""
     for skill in repo.skills:
         if not skill.has_skill_file:
             report.warning("skill.no-file", skill.path, "skill folder has no SKILL.md; agents will not see it")
             continue
+        budget = repo.config.skill_bytes
+        for path, size in skill.sizes.items():
+            if budget and size > budget:
+                report.warning(
+                    "skill.too-long",
+                    path,
+                    f"{size:,} bytes, over the budget of {budget:,} (skills.max-bytes in .covener/config.yaml): "
+                    "split it, move detail into reference/, or delete what a check already enforces",
+                )
         if not skill.name or not skill.description:
             report.error("skill.incomplete", skill.path, "SKILL.md needs 'name' and 'description' in its front matter")
             continue
