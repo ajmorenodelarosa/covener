@@ -94,7 +94,7 @@ kind of requirement Covener is built for.
 
 | Step | Who | What happens in the repository |
 |---|---|---|
-| 1 | product | Reads every spec in `specs/privacy/`, asks the Knowledge Oracle, finds both obligations and the exemption, and drafts `specs/privacy/account-closure.md` with acceptance criteria and `references:` to the evidence. You set `status: approved`. |
+| 1 | product | Reads every spec in `specs/privacy/`, asks the Knowledge Oracle, finds both obligations and the exemption, and drafts `specs/privacy/account-closure.md` with acceptance criteria and `references:` to the evidence. Each open question comes with a recommended answer, so setting `status: approved` accepts it. |
 | 2 | you (or planner) | `covener change start account-closure --spec privacy/account-closure`. The planner is optional: it reads the backlog and proposes the next item when you want it to. |
 | 3 | engineer | Writes `design.md` (approach, flows, retention schedule, alternatives) and stops. |
 | 4 | you | Read it, edit it, add the constraint the agent could not know, ask for changes in the conversation. When it is right, set `status: approved`. |

@@ -71,6 +71,20 @@ Every field and section below is optional: a repository that uses none of them b
   it — snapshots, no-throw, mock-call counts and assertions on source text do not count — and for
   deleted code, which contract it carried and where that lives now. The text replaces what was
   there; the prompt grows by three lines.
+- **Open questions carry their recommended answer.** In the spec template and in Product's prompt:
+  each open question of a spec comes with the answer Product recommends, so approving the spec
+  accepts it instead of leaving the question open in an approved file.
+
+### Upgrading
+```bash
+pip install -U covener            # uv: uv tool install --reinstall --refresh "covener[mcp]"
+git commit -am "wip"
+covener init --update-defaults    # the new prompts and change templates, keeping your front matter
+git diff
+```
+`specs/TEMPLATE.md`, `bugs/TEMPLATE.md`, `tasks/TEMPLATE.md` and your skills are yours and are not
+rewritten: copy the optional front matter line and the open-questions line from this entry if you
+want them there, and the Decisions bar into your own architecture skill.
 
 ## [0.11.0] - 2026-10-05
 

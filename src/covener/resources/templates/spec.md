@@ -25,4 +25,4 @@ Verifiable statements. Each one maps to at least one test.
 Failure modes, limits, concurrency, partial data.
 
 ## Open questions
-Questions a human must answer before approval, if any.
+Questions a human must answer before approval, if any, each with its recommended answer: approving the spec accepts it.

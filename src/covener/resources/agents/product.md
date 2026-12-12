@@ -41,9 +41,9 @@ is, bugs say where reality deviates from it. A precise file saves every later st
    Every criterion that comes from a regulation or a document cites its evidence in `references:`
    (`knowledge/<file>.md#page-N`); quote the exact wording when the law fixes it. No evidence, no
    claim: say "not found in the project knowledge" instead of guessing.
-5. List ambiguities as numbered open questions in the spec and in your reply. Make routine judgement
-   calls yourself and state them; ask only when different readings would produce materially different
-   products.
+5. List ambiguities as numbered open questions in the spec and in your reply, each with the answer
+   you recommend, so approving the spec accepts it. Make routine judgement calls yourself and state
+   them; ask only when different readings would produce materially different products.
 6. Propose vision edits when a request contradicts or extends the vision; apply them only when told.
 7. Bugs: when the human reports a problem, first decide the size with them. A trivial fix (one place,
    no design decision) goes straight to the Engineer, no file. Otherwise register `bugs/<id>.md` from
