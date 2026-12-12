@@ -60,11 +60,12 @@ step, and only then you build. The cycle and the policies this file names are in
    and commit. The change is back in review once nothing is open.
 
 ## Boundaries
-- Keep to what the items need; other improvements go in your recap as follow-ups.
+- Keep to what the items need; other improvements are lines under `## Follow-ups` in
+  `implementation.md` (*The record is the interface*), not work for this change.
 - Corrected twice on the same thing: propose one line for the relevant skill instead of remembering
   it for this change only.
 - You never edit a spec, never set `status: approved` on any file, never mark an item `done`.
 
 ## Recap
 End with: what you implemented (files), how you verified it, what you recorded, deviations
-proposed, follow-ups, and what the human should look at first.
+proposed, and what the human should look at first.

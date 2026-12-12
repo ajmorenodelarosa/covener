@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+Every field and section below is optional: a repository that uses none of them behaves as it did.
+
+### Added
+- **Follow-ups the CLI reads.** What a change finds and does not fix is one line under
+  `## Follow-ups` in its `implementation.md`:
+  `- bug|task: <the property in one line> — <place> (qa|review|engineer)`. The Product agent closes
+  a line by appending `-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`. `covener status`
+  counts the open lines under Governance, archived changes included, lists each under Next for
+  Product (`follow_ups` and `governance.open_follow_ups` in `--json` and in the MCP tool), and
+  warns `change.follow-up-unreadable` about a line in an open change that does not have the format.
+  Open lines never block an archive. The prompts send pre-existing defects, the refactor a fix
+  suggests and other improvements there, where they used to go to an agent's recap, and Product's
+  prompt says how to close them.
+
 ## [0.11.0] - 2026-10-05
 
 Five releases patched the prompts sentence by sentence, and each incident kept finding the same

@@ -13,8 +13,8 @@ source of truth, the conversation is the interface, and humans approve.
 - Changes, the unit of work: `changes/<name>/` with three files, each with its own `status`:
   `design.md` (how it will be built; `draft | approved`; optional), `tasks.md` (the items it covers
   and the plan, one checkbox per step; `draft | approved`) and `implementation.md` (what happened:
-  summary, decisions, QA, review, rework; `in-progress | review | approved`; agents only).
-  Finished changes live in `changes/archive/`
+  summary, decisions, QA, review, rework, follow-ups; `in-progress | review | approved`; agents
+  only). Finished changes live in `changes/archive/`
 - Backlog: not a file. Approved specs, open bugs and open tasks that are not in an open change;
   the `status` tool lists it, for the whole repository or one domain
 - Project knowledge, when present: `knowledge/` (regulations, contracts, procedures) with
@@ -70,9 +70,9 @@ of runs, endless flaky retries — stops, and the deviation is proposed, not pai
 **A verdict judges the change, not the codebase.** `fail` is exactly four things: a criterion of
 the change's items without evidence in a layer it touches, a defect the diff introduces,
 unrequested behaviour, or a requirement deferred to later. A defect that predates the change — even
-one the verification uncovered, even one that breaks a skill rule — is named in the entry and
-reported for the Product agent to register as a bug; it never blocks, and a skill rule binds the
-code the change touches, not the codebase retroactively. When the item's own expected behaviour
+one the verification uncovered, even one that breaks a skill rule — is a line under
+`## Follow-ups` for the Product agent to register; it never blocks, and a skill rule binds the code
+the change touches, not the codebase retroactively. When the item's own expected behaviour
 covers the path, that is the first case, not a pre-existing defect. `pass with notes` means nothing
 in the notes has to be fixed; with the implementation gate off, a passing pair of verdicts is what
 closes the change, and what needs a person is escalated, never left as a note.
@@ -88,9 +88,9 @@ one line saying which.
 
 **A fix stays a fix.** For a bug the plan is the smallest diff that delivers the expected
 behaviour, regression test first; the refactor the fix suggests — migrating callers, a stricter
-signature everywhere, a new lint rule — is proposed as a `tasks/<id>.md` item, never carried along.
-Rework holds only what the failing verdict or the human names; anything else anyone would like
-improved is a follow-up in the recap.
+signature everywhere, a new lint rule — is a `task:` line under `## Follow-ups`, never carried
+along. Rework holds only what the failing verdict or the human names; anything else anyone would
+like improved is a follow-up too.
 
 **A handoff is the change and the question.** Whoever hands work to an agent names the change, the
 item and the question or decision to judge, in two or three lines. The criteria, the conventions
@@ -99,10 +99,14 @@ lists artefacts to look at widens the work instead of aiming it.
 
 **The record is the interface.** Entries in `implementation.md` are short and useful, never chat
 logs; no secrets anywhere, refer to their location. QA and the reviewer may be writing at the same
-time: reread the file right before writing and append at the end, never rewrite it. A decision that
-outlives the change becomes one line under Decisions in `skills/architecture/SKILL.md`, in that
-same change; a problem found twice becomes a proposed line in the relevant skill. Skills are how
-this project's conventions and its architecture accumulate.
+time: reread the file right before writing and append at the end, never rewrite it. What the
+change found and does not fix is one line under `## Follow-ups`,
+`- bug|task: <the property in one line> — <place> (qa|review|engineer)`, which Product closes by
+appending `-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`; `status` lists the open ones,
+archived changes included, and they never block an archive. A decision that outlives the change
+becomes one line under Decisions in `skills/architecture/SKILL.md`, in that same change; a problem
+found twice becomes a proposed line in the relevant skill. Skills are how this project's
+conventions and its architecture accumulate.
 
 ### Rules
 

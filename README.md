@@ -115,7 +115,7 @@ bugs/<id>.md                        what is wrong (open -> done); spec: names th
 tasks/<id>.md                       work that changes neither: migrations, refactors, upgrades
 changes/<name>/design.md            how it will be built (draft -> approved); optional
 changes/<name>/tasks.md             the items it covers and the plan (draft -> approved)
-changes/<name>/implementation.md    what happened: summary, decisions, QA, review (in-progress -> review -> approved)
+changes/<name>/implementation.md    what happened: summary, decisions, QA, review, follow-ups (in-progress -> review -> approved)
 changes/archive/YYYY-MM-DD-<name>/  finished changes: the history of the product
 knowledge/                          optional: domain documents, their Markdown, INDEX.md, CITATIONS.md
 skills/<name>/SKILL.md              this project's conventions; .claude/skills and .agents/skills link to each skill
@@ -279,6 +279,9 @@ Verdict: pass
 ## Review
 Verdict: pass with notes
 - high: compliance/retention.py:88 lets the support role read retained records; restrict to compliance.
+
+## Follow-ups
+- bug: the nightly export still includes closed accounts — exports/nightly.py:40 (review)
 ```
 
 The state of a change is derived from the three files and never stored: not started, awaiting
@@ -342,6 +345,14 @@ Next
 *Pending human review* counts the gates that are yours: a design, a plan or an implementation
 waiting for you; a gate delegated to the reviewer is on its list, not yours. `--domain <name>` to focus on one domain, `--json` for machines, `--verbose` for warnings,
 `--strict` to fail CI on errors. No model is involved; it only reads files.
+
+**Follow-ups.** What a change finds and does not fix, a defect that predates it or the refactor a
+fix suggests, is one line under `## Follow-ups` in its `implementation.md`:
+`- bug|task: <the property in one line> — <place> (qa|review|engineer)`. `status` counts the open
+lines under Governance, archived changes included, and lists each one under Next for the Product
+agent, who registers the bug or the task, or drops it, and closes the line by appending
+`-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`. An open line never blocks an archive; it
+only stops a finding from ending with the session that made it.
 
 Errors are the rules that protect your authority and the repository's consistency: an item `done`
 or a change archived without your approval of its implementation; tasks approved over a draft
@@ -434,7 +445,8 @@ flow stays the same.
 | Technical work | "Move the KYC archive to an EU region." You or the planner register `tasks/<id>.md` with goal, why, scope, done-when, risk and rollback. Same cycle. If the work leaves a durable requirement ("customer data never leaves the EU"), it is a spec instead. |
 
 A fix stays a fix. The refactor it suggests becomes a task, the defects it uncovers become new
-bugs, and the change closes on its own criteria: what predates it never blocks it. A skill rule
+bugs, each through a line under `## Follow-ups`, and the change closes on its own criteria: what
+predates it never blocks it. A skill rule
 binds the code a change touches, not the codebase retroactively — otherwise the first absolute rule
 in a skill turns every change into a platform audit that can never close.
 

@@ -10,7 +10,7 @@ Layout::
     tasks/<id>.md                       work that changes neither (title, status, priority, spec)
     changes/<name>/tasks.md             the unit of work: the items it covers and the plan (status, items)
     changes/<name>/design.md            how it will be built (optional, dies with the change; status)
-    changes/<name>/implementation.md    what happened: summary, decisions, QA, review, rework (status)
+    changes/<name>/implementation.md    what happened: summary, decisions, QA, review, rework, follow-ups (status)
     changes/archive/YYYY-MM-DD-<name>/  finished changes
     agents/<name>.md                    one file per agent
 """
@@ -30,6 +30,12 @@ ENTRY_HEADING_RE = re.compile(r"^##\s+(?P<title>.+?)\s*$")
 VERDICT_RE = re.compile(r"^(?:\*\*)?Verdict(?:\*\*)?\s*:\s*(?:\*\*)?\s*(?P<value>[A-Za-z][A-Za-z ]*)", re.IGNORECASE)
 # Implementation entries whose verdict `status` reads: the title prefix names the role.
 VERDICT_ROLES: tuple[str, ...] = ("qa", "review")
+# `## Follow-ups` in implementation.md: `- bug|task: <the property> — <place> (qa|review|engineer)`, open until
+# Product appends `-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`.
+FOLLOW_UPS_TITLE = "follow-up"
+LIST_ITEM_RE = re.compile(r"^[-*]\s+(?P<text>\S.*)$")  # top level only: an indented line continues the one above
+FOLLOW_UP_RE = re.compile(r"^(?P<kind>bug|task)\s*:\s*(?P<text>\S.*)$", re.IGNORECASE)
+FOLLOW_UP_CLOSED_RE = re.compile(r"(?:->|→)\s*(?:(?:bugs|tasks)/\S+|dropped\s*:\s*\S)")
 CHECK_RE = re.compile(r"^\s*[-*]\s+\[(?P<done>[ xX])\]\s+\S")
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SKILL_FILE = "SKILL.md"
@@ -154,6 +160,15 @@ class Entry:
         """Which agent's entry this is, for the entries whose verdict counts (``qa`` or ``review``)."""
         lowered = self.title.lower()
         return next((role for role in VERDICT_ROLES if lowered.startswith(role)), "")
+
+
+@dataclass
+class FollowUp:
+    """One line under ``## Follow-ups``: something the change found and does not fix."""
+
+    kind: str  # "bug" or "task": what Product would register it as
+    text: str  # the rest of the line, as written
+    closed: bool  # Product registered it (`-> bugs/<id>`, `-> tasks/<id>`) or dropped it with a reason
 
 
 @dataclass
@@ -292,6 +307,33 @@ class Change:
         """The latest QA and Review verdicts in the record, in that order, when the entries carry one."""
         latest = {entry.role: entry.verdict for entry in self.entries if entry.role and entry.verdict}
         return {role: latest[role] for role in VERDICT_ROLES if role in latest}
+
+    def _follow_up_lines(self) -> list[tuple[str, re.Match[str] | None]]:
+        """Every list line of every ``## Follow-ups`` entry, with its match when it has the format."""
+        lines: list[tuple[str, re.Match[str] | None]] = []
+        for entry in self.entries:
+            if entry.title.lower().startswith(FOLLOW_UPS_TITLE):
+                found = (LIST_ITEM_RE.match(line) for line in entry.text.splitlines())
+                lines += [(m.group("text"), FOLLOW_UP_RE.match(m.group("text"))) for m in found if m]
+        return lines
+
+    @property
+    def follow_ups(self) -> list[FollowUp]:
+        """The findings this change left for Product, open and closed, in file order."""
+        return [
+            FollowUp(
+                kind=match.group("kind").lower(),
+                text=match.group("text").strip(),
+                closed=bool(FOLLOW_UP_CLOSED_RE.search(match.group("text"))),
+            )
+            for _, match in self._follow_up_lines()
+            if match
+        ]
+
+    @property
+    def unread_follow_ups(self) -> list[str]:
+        """List lines under ``## Follow-ups`` that are not ``- bug|task: ...``, so nothing counts them."""
+        return [text for text, match in self._follow_up_lines() if not match]
 
 
 @dataclass

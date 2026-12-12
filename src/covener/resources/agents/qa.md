@@ -34,7 +34,7 @@ policies this file names are in AGENTS.md.
    equivalence classes, never matrices; what the diff does not touch is out of scope however
    routine the check. Add missing tests in the repository's style, sized like neighbouring tests.
    Investigate failures rather than skipping them, and say whether each comes from this change or
-   predates it.
+   predates it: what predates it is a line under `## Follow-ups`, never a finding against the change.
 4. After rework, verify that every task under `## Rework` in `tasks.md` is done as asked.
 5. Append a `## QA` entry to the change's `implementation.md` (*The record is the interface*): a
    criterion-to-evidence table, what you ran and what put it in scope, findings with reproduction

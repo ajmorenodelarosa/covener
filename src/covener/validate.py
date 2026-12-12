@@ -367,6 +367,25 @@ def _check_changes(repo: Repository, report: Report) -> None:
             report.act(f"Archive {change.name}: covener change archive {change.name}", *change.items)
 
 
+def _check_follow_ups(repo: Repository, report: Report) -> None:
+    """What a change found and did not fix waits for Product, in the archive too; it never blocks a close."""
+    for change in repo.changes:
+        for follow_up in change.follow_ups:
+            if not follow_up.closed:
+                report.act(
+                    f"Product: register or drop the follow-up in {change.implementation_file}: "
+                    f"{follow_up.kind}: {follow_up.text}",
+                    *change.items,
+                )
+        if not change.archived:
+            for line in change.unread_follow_ups:
+                report.warning(
+                    "change.follow-up-unreadable",
+                    change.implementation_file,
+                    f"line {line!r} under ## Follow-ups is not `- bug: ...` or `- task: ...`, so it is not counted",
+                )
+
+
 def validate(repo: Repository) -> Report:
     report = Report()
     for problem in repo.problems:
@@ -376,5 +395,6 @@ def validate(repo: Repository) -> Report:
     _check_skills(repo, report)
     _check_items(repo, report)
     _check_changes(repo, report)
+    _check_follow_ups(repo, report)
     report.actions = list(dict.fromkeys(report.actions))
     return report

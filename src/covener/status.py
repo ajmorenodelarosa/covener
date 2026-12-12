@@ -28,6 +28,7 @@ class StatusSnapshot:
     # open changes: name, state, items, tasks, design, implementation, verdicts, approvers (who signed a gate)
     changes: list[dict[str, Any]]
     done: list[dict[str, str]]  # kind, id, change, closed, approval ("human", or "off" when no one approved it)
+    follow_ups: list[dict[str, str]]  # open lines under ## Follow-ups, archive included: change, path, kind, text
     pending_human_review: int
     pending_spec_approval: int
     errors: int
@@ -49,9 +50,11 @@ class StatusSnapshot:
             "backlog": self.backlog,
             "changes": self.changes,
             "done": self.done,
+            "follow_ups": self.follow_ups,
             "governance": {
                 "pending_human_review": self.pending_human_review,
                 "pending_spec_approval": self.pending_spec_approval,
+                "open_follow_ups": len(self.follow_ups),
                 "errors": self.errors,
                 "warnings": self.warnings,
             },
@@ -125,6 +128,14 @@ def build_snapshot(repo: Repository, report: Report, domain: str | None = None) 
                 }
             )
 
+    follow_ups = [
+        {"change": change.name, "path": change.implementation_file, "kind": follow_up.kind, "text": follow_up.text}
+        for change in repo.changes
+        if domain is None or not change.items or any(keep(key) for key in change.items)
+        for follow_up in change.follow_ups
+        if not follow_up.closed
+    ]
+
     specs = _counts(repo, "spec", keep)
     return StatusSnapshot(
         root=str(repo.root),
@@ -144,6 +155,7 @@ def build_snapshot(repo: Repository, report: Report, domain: str | None = None) 
         ],
         changes=changes,
         done=done,
+        follow_ups=follow_ups,
         pending_human_review=awaiting,
         pending_spec_approval=specs.get("draft", 0),
         errors=len(report.errors),
@@ -206,6 +218,8 @@ def render_text(snapshot: StatusSnapshot, verbose: bool = False) -> str:
     lines += ["", "Governance"]
     lines.append(f"  Pending human review: {snapshot.pending_human_review}")
     lines.append(f"  Pending spec approval: {snapshot.pending_spec_approval}")
+    if snapshot.follow_ups:
+        lines.append(f"  Open follow-ups: {len(snapshot.follow_ups)}")
     lines.append(f"  Errors: {snapshot.errors}")
     lines.append(f"  Warnings: {snapshot.warnings}")
     if snapshot.actions:

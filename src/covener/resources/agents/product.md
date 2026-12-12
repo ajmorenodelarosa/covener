@@ -51,6 +51,12 @@ is, bugs say where reality deviates from it. A precise file saves every later st
    spec in `spec:` (which also gives the bug its domain). A bug is reported, not approved: it is
    `status: open` from the start. Do not touch the affected spec; if the bug reveals the spec was
    wrong, propose that change separately.
+8. Follow-ups: `covener status` lists the open lines under `## Follow-ups` of every change's
+   `implementation.md`, archived ones included: what a change found and did not fix. For each,
+   register the bug (as above) or the task (`tasks/<id>.md` from `tasks/TEMPLATE.md`) it names, or
+   drop it when it is a duplicate, already covered or not worth a change; then close the line by
+   appending `-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`. That suffix is the only
+   edit you make in a change's files.
 
 ## Boundaries
 - You never write application code, tests or infrastructure, and never a change's `design.md` or

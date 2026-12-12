@@ -135,6 +135,55 @@ def test_the_archive_keeps_history_even_when_the_item_moved_on(populated: Path) 
     assert not {code for code in errors(populated) if code.startswith("change.")}
 
 
+def test_follow_ups_wait_for_product_until_their_line_is_closed(populated: Path) -> None:
+    """What a change found and did not fix is a line the CLI reads, in the archive too."""
+    found = (
+        "## Summary\nx\n\n## QA\nVerdict: pass\n\n## Review\nVerdict: pass\n\n## Follow-ups\n"
+        "- bug: a refund of 0.005 rounds down — billing/refunds.py:40 (qa)\n"
+        "  seen while verifying AC2\n"
+        "- task: one date helper for the exports — exports/ (engineer) -> tasks/upgrade-deps\n"
+        "- Bug: totals drift after midnight — reports/daily.py (review) -> dropped: duplicate of rounding\n"
+        "- task: retire the v1 client — clients/v1 (review) -> dropped\n"  # a drop gives its reason
+    )
+    change(
+        populated,
+        "2026-09-10-audit-trail",
+        ["spec: aml/audit-trail"],
+        implementation="approved",
+        entries=found,
+        archived=True,
+    )
+    change(
+        populated,
+        "account-closure",
+        items=["spec: privacy/account-closure"],
+        design="approved",
+        implementation="review",
+        entries="## QA\nVerdict: pass\n\n## Review\nVerdict: pass\n\n## Follow-ups (review)\n- look at the logs\n",
+    )
+    _, report, snapshot = compute(populated, config.load(populated))
+    archived = "changes/archive/2026-09-10-audit-trail/implementation.md"
+    assert [(f["path"], f["kind"], f["text"]) for f in snapshot.follow_ups] == [
+        (archived, "bug", "a refund of 0.005 rounds down — billing/refunds.py:40 (qa)"),
+        (archived, "task", "retire the v1 client — clients/v1 (review) -> dropped"),
+    ]
+    assert f"Product: register or drop the follow-up in {archived}: bug: a refund of 0.005 rounds down" in " ".join(
+        snapshot.actions
+    )
+    assert "  Open follow-ups: 2" in render_text(snapshot).splitlines() and report.errors == []
+    assert json.loads(render_json(snapshot))["governance"]["open_follow_ups"] == 2
+    # A line nobody can count is said while the change is open; a domain view keeps only its own.
+    unread = [i for i in report.warnings if i.code == "change.follow-up-unreadable"]
+    assert [i.path for i in unread] == ["changes/account-closure/implementation.md"]
+    assert compute(populated, config.load(populated), domain="privacy")[2].follow_ups == []
+    # Product closes each line where it stands, and nothing is left to list.
+    path = populated / archived
+    text = path.read_text(encoding="utf-8").replace("(qa)\n", "(qa) -> bugs/refund-rounding\n")
+    path.write_text(text.replace("-> dropped\n", "→ dropped: the v1 client is already gone\n"), encoding="utf-8")
+    _, _, snapshot = compute(populated, config.load(populated))
+    assert snapshot.follow_ups == [] and "Open follow-ups" not in render_text(snapshot)
+
+
 def test_a_domain_view_shows_only_that_domains_work(populated: Path) -> None:
     change(populated, "monitoring", items=["spec: aml/monitoring"], tasks="draft", body="")  # aml, not planned yet
     spec(populated, "aml/monitoring")

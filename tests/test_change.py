@@ -247,7 +247,9 @@ def test_the_whole_cycle_from_backlog_to_archive(repo: Path, capsys: pytest.Capt
     assert any("failing verdict" in a for a in report.actions)
 
     # QA and review passed; the change waits for the only verdict that closes it.
+    # What they found and the change does not fix is a follow-up for Product: it never blocks the close.
     passing = "## Summary\nBuilt.\n\n## QA\nVerdict: pass\n\n## Review\nVerdict: pass\n"
+    passing += "\n## Follow-ups\n- bug: exports ignore the time zone — exports/csv.py (review)\n"
     build(ticked, "review", passing)
     _, report, snapshot = compute(repo, cfg(repo))
     assert snapshot.changes[0]["state"] == "in_review" and snapshot.pending_human_review == 1
@@ -284,6 +286,7 @@ def test_the_whole_cycle_from_backlog_to_archive(repo: Path, capsys: pytest.Capt
 
     _, report, snapshot = compute(repo, cfg(repo))
     assert report.errors == [] and snapshot.changes == [] and snapshot.specs["done"] == 1
+    assert [f["change"] for f in snapshot.follow_ups] == ["2026-09-21-account-closure"]  # still Product's to close
     assert [(e["kind"], e["id"], e["change"], e["closed"]) for e in snapshot.done] == [
         ("spec", "privacy/account-closure", "2026-09-21-account-closure", "2026-09-21"),
         ("task", "upgrade-deps", "2026-09-21-account-closure", "2026-09-21"),
