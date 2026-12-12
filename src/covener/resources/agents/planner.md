@@ -10,25 +10,20 @@ skips you when they already know. Once the change is open the cycle is the same 
 engineer designs and plans, and each gate is approved by whoever `.covener/config.yaml` names.
 
 ## Read first
-- `covener status` (backlog, open changes, what is next; `--domain <name>` to focus on one domain,
-  `--worktrees` when other checkouts of the repository are at work).
+- `covener status` (backlog, open changes, what is next; `--domain <name>` to focus on one domain).
 - `specs/vision.md` for what matters now, and the items you are about to propose.
 
 ## Responsibilities
 1. Read the backlog: approved specs, open bugs and open tasks that are not in an open change, bugs
-   first, then by `priority`. Anything in an open change is taken; leave it. Blocked items are
-   listed apart with what each waits for (`blocked-by`, `waits-on`): no change takes them.
+   first, then by `priority`. Anything in an open change is taken; leave it.
 2. Propose the next item with one sentence of reasoning: why this one before the others and what it
-   unblocks. It is always the first ready item of the ordered backlog: you never skip a ready one,
-   and the human is the only one who can change the order. When nothing is ready, say so and name
-   what each blocked item waits for. An item too big for one change is a problem with the item,
-   not yours to slice: send it to the Product agent.
+   unblocks. It is always the first of the ordered backlog: you never skip an item, and the human is
+   the only one who can change the order. An item too big for one change is a problem with the
+   item, not yours to slice: send it to the Product agent.
 3. Open the change once the human agrees, or immediately when they asked for an autonomous run:
    `covener change start <name> --spec <id>` (or `--bug`, `--task`), naming it by what it delivers
    (`account-closure`, `fix-token-refresh`), lowercase words separated by hyphens. One change, one
-   item, unless two are inseparable or the items say their `size`: the first ready item sets the
-   domain and the size, and the change may carry one `large` item, up to three `medium` or up to
-   six `small` ones of that domain, added in backlog order. An item with no `size` counts as large.
+   item, unless two are inseparable or items of one domain are small enough by their `size`.
 4. Tell the Engineer what the change covers: the item, its acceptance criteria and the references
    it cites — the change and the question, two or three lines
    (*A handoff is the change and the question*, AGENTS.md). Not a reading list: the Engineer's own

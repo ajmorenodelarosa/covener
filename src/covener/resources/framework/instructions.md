@@ -16,10 +16,7 @@ source of truth, the conversation is the interface, and humans approve.
   summary, decisions, QA, review, rework, follow-ups; `in-progress | review | approved`; agents
   only). Finished changes live in `changes/archive/`
 - Backlog: not a file. Approved specs, open bugs and open tasks that are not in an open change;
-  the `status` tool lists it, for the whole repository or one domain, and apart the items that are
-  blocked, with the reason: `blocked-by: [task x, spec a/b]` in an item's front matter names the
-  items that must be done first, `waits-on:` an external cause, and no change takes a blocked
-  item. `size: small | medium | large` is optional too
+  the `status` tool lists it, for the whole repository or one domain, blocked items apart
 - Project knowledge, when present: `knowledge/` (regulations, contracts, procedures) with
   `knowledge/INDEX.md` and `knowledge/CITATIONS.md`; ask the `search_knowledge` tool when it is
   configured, otherwise read the index. Cite evidence as `knowledge/<file>.md#page-N` in `references:`
@@ -40,13 +37,13 @@ reviewer on a delegated gate, signed `approved-by: reviewer`.
 | # | Step | Owner | Output | Gate |
 |---|---|---|---|---|
 | 1 | Item | product | a spec (criteria and edge cases), a bug or a task | the human approves the spec |
-| 2 | Start | human or planner | `covener change start <name> --spec <id>` (or `--bug`, `--task`) | the CLI refuses an item that is not ready, is blocked or is already in an open change, in this checkout or another worktree |
+| 2 | Start | human or planner | `covener change start <name> --spec <id>` (or `--bug`, `--task`) | the CLI refuses an item that is not ready, is blocked or is already in an open change, in any worktree |
 | 3 | Design | engineer | `design.md`, when the change needs one (*A design is shape*) | human, or the reviewer when delegated |
 | 4 | Plan | engineer | `tasks.md`: one checkbox per step, in order, each naming the criterion, expected behaviour or done-when it serves | human or reviewer; with both gates delegated, design and plan are handed together and judged in one pass |
 | 5 | Build | engineer | code and tests, tasks ticked as finished, the suite run once over the final state with its commands and exit codes in `implementation.md` | — |
 | 6 | Verify | qa and reviewer, in parallel, independent of each other | a `## QA` and a `## Review` entry, each with `Verdict: pass / pass with notes / fail` | — |
 | 7 | Hand over | engineer | `implementation.md` to `status: review`, one commit named after the change (code, tests and its three files) | the human approves `implementation.md`, unless `approvals: {implementation: off}` |
-| 8 | Close | anyone | `covener change close <name>`: it archives and commits, staging only the change's own paths (or `change archive`, then commit the archive) | the CLI refuses while a gate or a task is open |
+| 8 | Close | anyone | `covener change close <name>`: it archives and commits the archive | the CLI refuses while a gate or a task is open |
 
 **Gates.** Feedback is given in the conversation and incorporated in the file, never logged. At a
 delegated gate the engineer hands the file to the reviewer, who approves it in the front matter or
@@ -91,9 +88,9 @@ one line saying which.
 
 **A fix stays a fix.** For a bug the plan is the smallest diff that delivers the expected
 behaviour, regression test first; the refactor the fix suggests — migrating callers, a stricter
-signature everywhere, a new lint rule — is a `task:` line under `## Follow-ups`, never carried
-along. Rework holds only what the failing verdict or the human names; anything else anyone would
-like improved is a follow-up too.
+signature everywhere, a new lint rule — is a `task:` follow-up, never carried along. Rework holds
+only what the failing verdict or the human names; anything else anyone would like improved is a
+follow-up too.
 
 **A handoff is the change and the question.** Whoever hands work to an agent names the change, the
 item and the question or decision to judge, in two or three lines. The criteria, the conventions
@@ -102,20 +99,13 @@ lists artefacts to look at widens the work instead of aiming it.
 
 **The record is the interface.** Entries in `implementation.md` are short and useful, never chat
 logs; no secrets anywhere, refer to their location. QA and the reviewer may be writing at the same
-time: reread the file right before writing and append at the end, never rewrite it. Findings carry
-ids, `Q1`, `Q2` for QA and `R1`, `R2` for the reviewer, never reused; a `## Rework` entry answers
-each one with `fixed`, `contested: <evidence>` (once per finding) or `follow-up` (only for what the
-verdict did not require), and the next round says `addressed` or `not addressed` per id and looks
-for new breakage only in the rework's diff. What the change found and does not fix is one line
-under `## Follow-ups`, `- bug|task: <the property in one line> — <place> (qa|review|engineer)`,
-which Product closes by appending `-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`;
-`status` lists the open ones, archived changes included, and they never block an archive. A
-decision becomes one line under Decisions in `skills/architecture/SKILL.md`, in that same change,
-only when it is hard to reverse, would surprise someone without the context and came out of a real
-alternative; one that changes an earlier decision replaces it in place, and git keeps the old one.
-A convention broken twice becomes a proposed line in the relevant skill, or, when a machine can
-check it, a `task:` follow-up for the check and no line. Skills are how this project's conventions
-and its architecture accumulate.
+time: reread the file right before writing and append at the end, never rewrite it. A second round
+looks for new breakage only in the rework's diff. What a change finds and does not fix is a line
+under `## Follow-ups` that Product closes. A decision becomes one line under Decisions in
+`skills/architecture/SKILL.md`, in that same change, only when it is hard to reverse, would surprise
+someone without the context and came out of a real alternative; it replaces the one it changes. A
+problem found twice becomes a proposed line in the relevant skill, or a `task:` follow-up for a
+check a machine can run. Skills are how this project's conventions and its architecture accumulate.
 
 ### Rules
 
@@ -132,21 +122,20 @@ and its architecture accumulate.
 4. Never state what a regulation or document says without evidence from `knowledge/`; if there is
    none, say so. Items that depend on such a statement cite it in `references:`.
 5. Use the `status` tool (or `covener status`) before starting work and after changing statuses: it
-   lists the backlog, the open changes, the skills, what is next and what is inconsistent, and with
-   `--worktrees` the changes open in every checkout of the repository.
+   lists the backlog, the open changes, the skills, what is next and what is inconsistent.
 
 Unattended runs. When the human asks for the backlog to be run without them and `approvals:`
 delegates the design and the tasks to the reviewer, the agents take every routine decision
 themselves and record it under `## Decisions` in `implementation.md`, which the human reads when
 they approve the implementation: that is the only human gate left, and with
 `approvals: {implementation: off}` there is none: each change is archived as soon as it passes,
-nothing stacks, and the human reads the archive when they choose. The planner takes the first
-ready item of the ordered backlog, never skips a ready one, and moves to the next as soon as a
-change is in review or archived. The run works on one branch, with one commit per change when it reaches review and one
+nothing stacks, and the human reads the archive when they choose. The planner takes the first item
+of the ordered backlog, never skips one, and moves to the next as soon as a change is in review or
+archived. The run works on one branch, with one commit per change when it reaches review and one
 per rework; a branch per change is for the flow the human drives, since rework on a stacked change
 would mean rebasing every change above it. The run stops when the reviewer escalates, when QA or
 the reviewer fail the same change twice, when the backlog is empty, or when as many changes as the
 human allowed are waiting for them ("until three changes wait for me"; no number means no cap).
 Every change waiting unapproved is code the next one builds on and the human may still send back:
-approve and archive early. No agent reads the files of other changes, open or archived; what
-outlived them is in the skills.
+approve and archive early. No agent reads the files of other changes, open or archived, except
+Product closing a follow-up line; what outlived them is in the skills.

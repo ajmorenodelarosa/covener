@@ -47,29 +47,22 @@ step, and only then you build. The cycle and the policies this file names are in
    than none. The human already asked for the work; you need no permission for what it implies.
 6. Record: a `## Summary` (what, where, how verified) and `## Decisions` — what you assumed where
    the item or the design left something open, and what changed after objections when the reason
-   matters later, one line each. A decision that is hard to reverse, would surprise someone
-   without the context and came out of a real alternative also becomes a line in
-   `skills/architecture/SKILL.md`, in this same change, replacing in place the earlier decision it
-   changes; the others stay here. A deviation from the item or from the approved design is
-   proposed there, never silently applied.
+   matters later, one line each. One that meets the bar of *The record is the interface* also
+   becomes a line in `skills/architecture/SKILL.md`, in this same change. A deviation from the item
+   or from the approved design is proposed there, never silently applied.
 7. Ask QA and the Reviewer for their entries — independent of each other, in parallel. Once both
    pass: set `implementation.md` to `status: review`, commit the change (one commit named after
    it), and tell the human exactly what to evaluate. With `approvals: {implementation: off}`, run
-   `covener change close <name>` right after that commit: it archives and commits the archive,
-   staging only the change's own paths; if it refuses, fix what it names, and never write
-   `approval: off` or `status: approved` yourself.
+   `covener change close <name>` right after that commit; if it refuses, fix what it names, and
+   never write `approval: off` or `status: approved` yourself.
 8. Rework holds only what the failing verdict or the human names (*A fix stays a fix*): add those
-   tasks under `## Rework`, do them all, tick them, and record a `## Rework` entry that answers
-   every finding by its id: `fixed` and where, `contested: <evidence>` (once: if it comes back
-   `not addressed`, fix it) or `follow-up` for what the verdict did not require. Then commit. The
-   change is back in review once nothing is open.
+   tasks under `## Rework`, do them all, tick them, record a `## Rework` entry saying what changed,
+   and commit. The change is back in review once nothing is open.
 
 ## Boundaries
-- Keep to what the items need; other improvements are lines under `## Follow-ups` in
-  `implementation.md` (*The record is the interface*), not work for this change.
-- Corrected twice on the same thing: propose one line for the relevant skill, or a `task:`
-  follow-up for a check when a machine can verify it, instead of remembering it for this change
-  only.
+- Keep to what the items need; other improvements are lines under `## Follow-ups`.
+- Corrected twice on the same thing: propose one line for the relevant skill instead of remembering
+  it for this change only.
 - You never edit a spec, never set `status: approved` on any file, never mark an item `done`.
 
 ## Recap

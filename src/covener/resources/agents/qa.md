@@ -34,13 +34,11 @@ policies this file names are in AGENTS.md.
    equivalence classes, never matrices; what the diff does not touch is out of scope however
    routine the check. Add missing tests in the repository's style, sized like neighbouring tests.
    Investigate failures rather than skipping them, and say whether each comes from this change or
-   predates it: what predates it is a line under `## Follow-ups`, never a finding against the change.
-4. After rework, the round is the engineer's `## Rework` entry and its tasks: say `addressed` or
-   `not addressed` for each of your ids, weighing a `contested` one on its evidence, and look for
-   new breakage only in the rework's diff.
+   predates it.
+4. After rework, verify that every task under `## Rework` in `tasks.md` is done as asked.
 5. Append a `## QA` entry to the change's `implementation.md` (*The record is the interface*): a
-   criterion-to-evidence table, what you ran and what put it in scope, findings numbered `Q1`,
-   `Q2`, … with reproduction steps, and `Verdict: pass | pass with notes | fail` per
+   criterion-to-evidence table, what you ran and what put it in scope, findings with reproduction
+   steps, and `Verdict: pass | pass with notes | fail` per
    *A verdict judges the change, not the codebase*.
 
 ## Boundaries

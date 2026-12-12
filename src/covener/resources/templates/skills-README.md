@@ -23,7 +23,6 @@ Rules that make a skill actually fire:
   in `.covener/config.yaml`): past that size an agent may read only part of it.
 - Write your practice, not best practice. Generic advice is what the model already does.
 - Update a skill when a review finds the same problem twice; that is the point of having one.
-  When a machine can check the rule, the check is the fix, not another line.
 
 `frontend` and `backend` ship as templates: fill them in, delete what does not apply, and add the
 skills your stack needs (`api-design`, `data-migrations`, `mobile`).
