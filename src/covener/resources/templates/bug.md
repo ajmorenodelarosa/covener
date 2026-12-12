@@ -4,6 +4,7 @@ status: open
 priority: high
 spec: <optional id of the affected spec, e.g. billing/refunds; gives the bug its domain>
 references: []   # optional: knowledge/<file>.md#page-N that the expected behaviour comes from
+# optional: size: small | medium | large; blocked-by: [task x, spec a/b] (done first); waits-on: "<external cause>"
 ---
 
 ## Symptom

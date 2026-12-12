@@ -10,7 +10,17 @@ from dataclasses import dataclass, field
 
 from . import states
 from .config import APPROVERS, Config
-from .repo import APPROVED_BY_KEY, SKILL_NAME_RE, Change, ItemKey, Repository
+from .repo import (
+    APPROVED_BY_KEY,
+    BLOCKED_BY_KEY,
+    SIZES,
+    SKILL_NAME_RE,
+    WAITS_ON_KEY,
+    Change,
+    ItemKey,
+    Repository,
+    parse_item_ref,
+)
 from .roles import ROLE_KEYS
 
 # What the shipped templates leave to fill in. Not `{{`: a skill that documents Django or Jinja is not a template.
@@ -145,8 +155,52 @@ def _check_items(repo: Repository, report: Report) -> None:
                 f"{item.kind} is 'done' but no change has an approved implementation for it, "
                 "or closed it with the implementation gate off",
             )
-        if item.ready and not open_changes and item.kind == "bug":
+        if item.ready and not open_changes and item.kind == "bug" and not repo.blockers(item):
             report.act(f"Start a change for bug {item.id}: covener change start <name> --bug {item.id}", item.key)
+
+
+def _check_blockers(repo: Repository, report: Report) -> None:
+    """``blocked-by`` names items of this repository and never closes a loop; a done item is history."""
+    by_key = repo.item_by_key
+    waiting: dict[ItemKey, list[ItemKey]] = {}  # item -> the items it waits for, none of them done
+    for item in repo.items:
+        if item.status == "done":
+            continue
+        if item.size and item.size not in SIZES:
+            report.warning(f"{item.kind}.invalid-size", item.path, f"size {item.size!r} is not {', '.join(SIZES)}")
+        for reference in item.blocked_by:
+            key = parse_item_ref(reference, repo.config.paths)
+            if key is None or key not in by_key:
+                report.error(
+                    f"{item.kind}.unknown-blocker",
+                    item.path,
+                    f"{BLOCKED_BY_KEY} {reference!r} is not a spec, bug or task of this repository "
+                    f"(`task x`, `spec a/b`, `bug y`; an external cause goes in {WAITS_ON_KEY})",
+                )
+            elif by_key[key].status != "done" and key not in waiting.setdefault(item.key, []):
+                waiting[item.key].append(key)
+
+    seen: set[ItemKey] = set()
+
+    def visit(key: ItemKey, path: list[ItemKey]) -> None:
+        if key in path:
+            loop = path[path.index(key) :]
+            first = by_key[min(loop)]
+            chain = " -> ".join(by_key[k].label for k in [*loop, key])
+            report.error(
+                f"{first.kind}.blocked-by-cycle",
+                first.path,
+                f"{BLOCKED_BY_KEY} closes a loop, so none of these can ever start: {chain}",
+            )
+            return
+        if key in seen:
+            return
+        seen.add(key)
+        for blocker in waiting.get(key, []):
+            visit(blocker, [*path, key])
+
+    for key in sorted(waiting):
+        visit(key, [])
 
 
 def _check_change_statuses(change: Change, report: Report) -> bool:
@@ -394,6 +448,7 @@ def validate(repo: Repository) -> Report:
     _check_agents(repo, report)
     _check_skills(repo, report)
     _check_items(repo, report)
+    _check_blockers(repo, report)
     _check_changes(repo, report)
     _check_follow_ups(repo, report)
     report.actions = list(dict.fromkeys(report.actions))

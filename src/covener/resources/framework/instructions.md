@@ -16,7 +16,10 @@ source of truth, the conversation is the interface, and humans approve.
   summary, decisions, QA, review, rework, follow-ups; `in-progress | review | approved`; agents
   only). Finished changes live in `changes/archive/`
 - Backlog: not a file. Approved specs, open bugs and open tasks that are not in an open change;
-  the `status` tool lists it, for the whole repository or one domain
+  the `status` tool lists it, for the whole repository or one domain, and apart the items that are
+  blocked, with the reason: `blocked-by: [task x, spec a/b]` in an item's front matter names the
+  items that must be done first, `waits-on:` an external cause, and no change takes a blocked
+  item. `size: small | medium | large` is optional too
 - Project knowledge, when present: `knowledge/` (regulations, contracts, procedures) with
   `knowledge/INDEX.md` and `knowledge/CITATIONS.md`; ask the `search_knowledge` tool when it is
   configured, otherwise read the index. Cite evidence as `knowledge/<file>.md#page-N` in `references:`
@@ -37,7 +40,7 @@ reviewer on a delegated gate, signed `approved-by: reviewer`.
 | # | Step | Owner | Output | Gate |
 |---|---|---|---|---|
 | 1 | Item | product | a spec (criteria and edge cases), a bug or a task | the human approves the spec |
-| 2 | Start | human or planner | `covener change start <name> --spec <id>` (or `--bug`, `--task`) | the CLI refuses an item that is not ready or already in an open change |
+| 2 | Start | human or planner | `covener change start <name> --spec <id>` (or `--bug`, `--task`) | the CLI refuses an item that is not ready, is blocked or is already in an open change |
 | 3 | Design | engineer | `design.md`, when the change needs one (*A design is shape*) | human, or the reviewer when delegated |
 | 4 | Plan | engineer | `tasks.md`: one checkbox per step, in order, each naming the criterion, expected behaviour or done-when it serves | human or reviewer; with both gates delegated, design and plan are handed together and judged in one pass |
 | 5 | Build | engineer | code and tests, tasks ticked as finished, the suite run once over the final state with its commands and exit codes in `implementation.md` | — |
@@ -130,9 +133,9 @@ delegates the design and the tasks to the reviewer, the agents take every routin
 themselves and record it under `## Decisions` in `implementation.md`, which the human reads when
 they approve the implementation: that is the only human gate left, and with
 `approvals: {implementation: off}` there is none: each change is archived as soon as it passes,
-nothing stacks, and the human reads the archive when they choose. The planner takes the first item
-of the ordered backlog, never skips one, and moves to the next as soon as a change is in review or
-archived. The run works on one branch, with one commit per change when it reaches review and one
+nothing stacks, and the human reads the archive when they choose. The planner takes the first
+ready item of the ordered backlog, never skips a ready one, and moves to the next as soon as a
+change is in review or archived. The run works on one branch, with one commit per change when it reaches review and one
 per rework; a branch per change is for the flow the human drives, since rework on a stacked change
 would mean rebasing every change above it. The run stops when the reviewer escalates, when QA or
 the reviewer fail the same change twice, when the backlog is empty, or when as many changes as the

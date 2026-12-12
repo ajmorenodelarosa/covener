@@ -15,6 +15,18 @@ Every field and section below is optional: a repository that uses none of them b
   Open lines never block an archive. The prompts send pre-existing defects, the refactor a fix
   suggests and other improvements there, where they used to go to an agent's recap, and Product's
   prompt says how to close them.
+- **Blocked and sized items.** Optional front matter on specs, bugs and tasks:
+  `blocked-by: [task x, spec a/b, bug y]` (items of this repository), `waits-on: "<external cause>"`
+  and `size: small | medium | large`. An item is blocked until everything in its `blocked-by` is
+  done and it has no `waits-on`. `status` lists the blocked items apart from the backlog a change
+  may take, each with its reason (`blocked` in `--json` and in the MCP tool; backlog entries gain
+  `size`), and `change start` refuses a blocked item and says why. A `blocked-by` that names no
+  item of the repository (`<kind>.unknown-blocker`) or closes a loop (`<kind>.blocked-by-cycle`)
+  is an error, checked on items that are not done; an unknown `size` is a warning. The planner
+  takes the first ready item — "never skip" now means never skip a ready one — and may put one
+  large item, up to three medium or up to six small items of one domain in one change; an item
+  with no size goes alone. Item references may be written `task x` as well as `task: x`, in a
+  change's `items:` too.
 
 ## [0.11.0] - 2026-10-05
 

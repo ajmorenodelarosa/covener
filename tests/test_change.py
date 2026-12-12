@@ -60,6 +60,11 @@ def test_start_refuses_what_would_break_the_rules(repo: Path) -> None:
     for name in ("Not A Name", "archive", "template"):  # the archive and template folders are not changes
         with pytest.raises(change_module.ChangeError, match="not a valid change name"):
             change_module.start(repo, cfg(repo), name, bugs=["rounding"])
+    # A blocked item is not ready either, and the refusal says what it waits for.
+    task(repo, "migrate", **{"blocked-by": "[bug rounding]", "waits-on": "the provider's sandbox"})
+    waits = r"blocked and no change takes it yet: waits on the provider's sandbox; blocked by bug rounding \(open\)"
+    with pytest.raises(change_module.ChangeError, match=waits):
+        change_module.start(repo, cfg(repo), "migrate", tasks=["migrate"])
     change_module.start(repo, cfg(repo), "fix-rounding", bugs=["rounding"])
     with pytest.raises(change_module.ChangeError, match="changes/fix-rounding already exists"):
         change_module.start(repo, cfg(repo), "fix-rounding", bugs=["rounding"])

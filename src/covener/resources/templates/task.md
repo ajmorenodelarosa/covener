@@ -4,6 +4,7 @@ status: open
 priority: medium
 spec: <optional id of the spec it serves, e.g. billing/refunds; gives the task its domain>
 references: []   # optional: the spec, bug or knowledge page that motivates it
+# optional: size: small | medium | large; blocked-by: [task x, spec a/b] (done first); waits-on: "<external cause>"
 ---
 
 ## Goal

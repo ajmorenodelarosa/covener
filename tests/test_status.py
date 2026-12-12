@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import bug, change, spec, write
+from conftest import bug, change, spec, task, write
 from covener import config
 from covener.cli import main
 from covener.status import compute, render_json, render_text
@@ -133,6 +133,46 @@ def test_the_archive_keeps_history_even_when_the_item_moved_on(populated: Path) 
     # History survives an item that was renamed or deleted: the record stays readable.
     (populated / "specs" / "aml" / "audit-trail.md").unlink()
     assert not {code for code in errors(populated) if code.startswith("change.")}
+
+
+def test_a_blocked_item_waits_apart_and_says_why(populated: Path) -> None:
+    """`blocked-by` (items of this repository) and `waits-on` (an external cause) keep an item out of
+    what a change may take; `size` is the planner's to read."""
+    task(populated, "upgrade-deps", size="small", **{"blocked-by": "[spec aml/audit-trail, bug wrong-currency]"})
+    spec(populated, "privacy/consent", size="large", **{"waits-on": "the provider's sandbox"})
+    _, report, snapshot = compute(populated, config.load(populated))
+    assert report.errors == []
+    assert [(e["kind"], e["id"], e["size"]) for e in snapshot.backlog] == [("bug", "wrong-currency", None)]
+    assert [(e["id"], e["reasons"]) for e in snapshot.blocked] == [
+        ("privacy/consent", ["waits on the provider's sandbox"]),
+        ("upgrade-deps", ["blocked by bug wrong-currency (open)"]),  # the done spec no longer blocks it
+    ]
+    text = render_text(snapshot).splitlines()
+    for line in (
+        "  Items: 1",
+        "  Blocked: 2",
+        "  - spec privacy/consent (priority 2, large): waits on the provider's sandbox",
+        "  - task upgrade-deps (priority 2, small): blocked by bug wrong-currency (open)",
+    ):
+        assert line in text, line
+    # Nothing left in blocked-by that is not done, and no waits-on: the item is ready again.
+    task(populated, "upgrade-deps", **{"blocked-by": "[spec: aml/audit-trail]"})
+    bug(populated, "wrong-currency", **{"waits-on": "a decision on currencies"})
+    _, report, snapshot = compute(populated, config.load(populated))
+    assert [e["id"] for e in snapshot.backlog] == ["upgrade-deps"]
+    assert not any(action.startswith("Start a change for bug wrong-currency") for action in report.actions)
+    assert "Blocked" not in render_text(compute(populated, config.load(populated), domain="aml")[2])
+    # A reference to nothing and a loop can never be unblocked by work, so they are errors.
+    task(populated, "a", size="huge", **{"blocked-by": "[task b, task ghost, the provider]"})
+    task(populated, "b", **{"blocked-by": "[task a]"})
+    _, report, _ = compute(populated, config.load(populated))
+    assert [(i.code, i.path) for i in report.errors] == [
+        ("task.unknown-blocker", "tasks/a.md"),
+        ("task.unknown-blocker", "tasks/a.md"),
+        ("task.blocked-by-cycle", "tasks/a.md"),
+    ]
+    assert "task a -> task b -> task a" in report.errors[-1].message
+    assert "task.invalid-size" in {i.code for i in report.warnings}
 
 
 def test_follow_ups_wait_for_product_until_their_line_is_closed(populated: Path) -> None:

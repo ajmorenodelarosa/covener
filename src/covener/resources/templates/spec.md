@@ -3,6 +3,7 @@ title: <Short title>
 status: draft
 priority: medium
 references: []   # optional: knowledge/<file>.md#page-N, norm ids, URLs that govern this spec
+# optional: size: small | medium | large; blocked-by: [task x, spec a/b] (done first); waits-on: "<external cause>"
 ---
 
 ## Objective

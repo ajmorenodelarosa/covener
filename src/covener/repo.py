@@ -8,6 +8,7 @@ Layout::
     specs/[<domain>/]<name>.md          what the product is  (title, status, priority)
     bugs/<id>.md                        what is wrong        (title, status, priority, spec)
     tasks/<id>.md                       work that changes neither (title, status, priority, spec)
+                                        any of the three: optional blocked-by, waits-on, size
     changes/<name>/tasks.md             the unit of work: the items it covers and the plan (status, items)
     changes/<name>/design.md            how it will be built (optional, dies with the change; status)
     changes/<name>/implementation.md    what happened: summary, decisions, QA, review, rework, follow-ups (status)
@@ -39,7 +40,7 @@ FOLLOW_UP_CLOSED_RE = re.compile(r"(?:->|→)\s*(?:(?:bugs|tasks)/\S+|dropped\s*
 CHECK_RE = re.compile(r"^\s*[-*]\s+\[(?P<done>[ xX])\]\s+\S")
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SKILL_FILE = "SKILL.md"
-ITEM_REF_RE = re.compile(r"^(?P<kind>spec|bug|task)\s*[:/]\s*(?P<id>\S+)$", re.IGNORECASE)
+ITEM_REF_RE = re.compile(r"^(?P<kind>spec|bug|task)(?:\s*[:/]\s*|\s+)(?P<id>\S+)$", re.IGNORECASE)
 RESERVED_NAMES: frozenset[str] = frozenset({"vision", "template", "readme"})
 IGNORED_AGENT_FILES: frozenset[str] = frozenset({"README.MD", "TEMPLATE.MD"})
 ARCHIVE_DIR = "archive"
@@ -51,6 +52,9 @@ DESIGN_FILE = "design.md"
 IMPLEMENTATION_FILE = "implementation.md"
 ARCHIVED_NAME_RE = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})-(?P<name>.+)$")
 PRIORITY_WORDS: dict[str, int] = {"high": 1, "medium": 2, "normal": 2, "low": 3}
+BLOCKED_BY_KEY = "blocked-by"  # items of this repository that must be done first
+WAITS_ON_KEY = "waits-on"  # an external cause, free text: the item is blocked while it is there
+SIZES: tuple[str, ...] = ("small", "medium", "large")  # `size`, for the planner's batching
 
 ItemKey = tuple[str, str]  # (kind, id)
 
@@ -127,7 +131,7 @@ def normalise_ref(reference: str, directory: str) -> str:
 
 
 def parse_item_ref(reference: str, paths: dict[str, str]) -> ItemKey | None:
-    """Read ``spec: billing/refunds``, ``bug/rounding`` or ``specs/billing/refunds.md`` as an item key."""
+    """Read ``spec: billing/refunds``, ``bug rounding`` or ``specs/billing/refunds.md`` as an item key."""
     text = reference.strip()
     match = ITEM_REF_RE.match(text)
     if match:
@@ -183,6 +187,9 @@ class Item:
     priority: int = 2
     spec: str = ""  # bugs and tasks: the spec they relate to, which gives them its domain
     references: list[str] = field(default_factory=list)  # knowledge/<file>.md#page-N, URLs
+    blocked_by: list[str] = field(default_factory=list)  # item references, as written: `task x`, `spec a/b`
+    waits_on: str = ""
+    size: str = ""  # small, medium or large when the item says
     meta: dict[str, Any] = field(default_factory=dict)
     body: str = ""
 
@@ -384,10 +391,27 @@ class Repository:
         return [c for c in self.changes if key in c.items and (not open_only or not c.archived)]
 
     def backlog(self) -> list[Item]:
-        """Ready items not in an open change: open bugs first, then specs and tasks by priority."""
+        """Ready items not in an open change: open bugs first, then specs and tasks by priority.
+
+        Blocked ones included: ``blockers`` says which of them no change may take yet.
+        """
         taken = {key for change in self.open_changes() for key in change.items}
         available = [i for i in self.items if i.ready and i.key not in taken]
         return sorted(available, key=lambda i: (i.kind != "bug", i.priority, KINDS.index(i.kind), i.id))
+
+    def blockers(self, item: Item) -> list[str]:
+        """Why no change may take the item yet; empty once every ``blocked-by`` item is done and
+        nothing is in ``waits-on``."""
+        reasons = [f"waits on {item.waits_on}"] if item.waits_on else []
+        by_key = self.item_by_key
+        for reference in item.blocked_by:
+            key = parse_item_ref(reference, self.config.paths)
+            blocker = by_key.get(key) if key else None
+            if blocker is None:
+                reasons.append(f"blocked by {reference} (unknown)")
+            elif blocker.status != "done":
+                reasons.append(f"blocked by {blocker.label} ({blocker.status or 'no status'})")
+        return reasons
 
     def domain_of(self, key: ItemKey) -> str:
         """A spec's domain is its folder; a bug or task takes the domain of the spec it names."""
@@ -517,6 +541,9 @@ def load_items(
                 priority=_priority(meta.get("priority")),
                 spec=normalise_ref(_as_str(meta.get("spec")), paths["specs"]) if kind != "spec" else "",
                 references=_as_list(meta.get("references")),
+                blocked_by=_as_list(meta.get(BLOCKED_BY_KEY)),
+                waits_on=_as_str(meta.get(WAITS_ON_KEY)),
+                size=_as_str(meta.get("size")).lower(),
                 meta=meta,
                 body=document.body,
             )

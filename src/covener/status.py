@@ -24,7 +24,8 @@ class StatusSnapshot:
     skills: list[dict[str, Any]]  # name, template (still the shipped template)
     bugs: dict[str, int]
     tasks: dict[str, int]
-    backlog: list[dict[str, Any]]  # kind, id, domain, priority
+    backlog: list[dict[str, Any]]  # what a change may take now: kind, id, domain, priority, size
+    blocked: list[dict[str, Any]]  # the rest of the backlog: the same, plus reasons (why it waits)
     # open changes: name, state, items, tasks, design, implementation, verdicts, approvers (who signed a gate)
     changes: list[dict[str, Any]]
     done: list[dict[str, str]]  # kind, id, change, closed, approval ("human", or "off" when no one approved it)
@@ -48,6 +49,7 @@ class StatusSnapshot:
             "bugs": self.bugs,
             "tasks": self.tasks,
             "backlog": self.backlog,
+            "blocked": self.blocked,
             "changes": self.changes,
             "done": self.done,
             "follow_ups": self.follow_ups,
@@ -136,6 +138,23 @@ def build_snapshot(repo: Repository, report: Report, domain: str | None = None) 
         if not follow_up.closed
     ]
 
+    backlog: list[dict[str, Any]] = []
+    blocked: list[dict[str, Any]] = []
+    for item in repo.backlog():
+        if keep(item.key):
+            entry = {
+                "kind": item.kind,
+                "id": item.id,
+                "domain": repo.domain_of(item.key),
+                "priority": item.priority,
+                "size": item.size or None,
+            }
+            reasons = repo.blockers(item)
+            if reasons:
+                blocked.append({**entry, "reasons": reasons})
+            else:
+                backlog.append(entry)
+
     specs = _counts(repo, "spec", keep)
     return StatusSnapshot(
         root=str(repo.root),
@@ -148,11 +167,8 @@ def build_snapshot(repo: Repository, report: Report, domain: str | None = None) 
         ],
         bugs=_counts(repo, "bug", keep),
         tasks=_counts(repo, "task", keep),
-        backlog=[
-            {"kind": i.kind, "id": i.id, "domain": repo.domain_of(i.key), "priority": i.priority}
-            for i in repo.backlog()
-            if keep(i.key)
-        ],
+        backlog=backlog,
+        blocked=blocked,
         changes=changes,
         done=done,
         follow_ups=follow_ups,
@@ -176,6 +192,11 @@ def _count_lines(title: str, counts: dict[str, int]) -> list[str]:
     return [title] + [f"  {key.capitalize()}: {value}" for key, value in counts.items()]
 
 
+def _backlog_entry(entry: dict[str, Any]) -> str:
+    size = f", {entry['size']}" if entry["size"] else ""
+    return f"{entry['kind']} {entry['id']} (priority {entry['priority']}{size})"
+
+
 def render_text(snapshot: StatusSnapshot, verbose: bool = False) -> str:
     lines: list[str] = ["Covener" + (f" (domain: {snapshot.domain})" if snapshot.domain else "")]
     lines += ["", "Product", f"  Vision: {snapshot.vision}", ""]
@@ -189,8 +210,10 @@ def render_text(snapshot: StatusSnapshot, verbose: bool = False) -> str:
         marks = ", ".join(f"{s['name']}{' (template)' if s['template'] else ''}" for s in snapshot.skills)
         lines += ["", f"Skills: {marks}"]
     lines += ["", "Backlog", f"  Items: {len(snapshot.backlog)}"]
-    for entry in snapshot.backlog:
-        lines.append(f"  - {entry['kind']} {entry['id']} (priority {entry['priority']})")
+    lines += [f"  - {_backlog_entry(entry)}" for entry in snapshot.backlog]
+    if snapshot.blocked:
+        lines.append(f"  Blocked: {len(snapshot.blocked)}")
+        lines += [f"  - {_backlog_entry(entry)}: {'; '.join(entry['reasons'])}" for entry in snapshot.blocked]
     lines += ["", "Changes"]
     if snapshot.changes:
         for change in snapshot.changes:

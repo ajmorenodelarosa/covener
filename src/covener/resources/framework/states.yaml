@@ -36,7 +36,7 @@ change:                     # changes/<name>/: the unit of work. A folder, no st
     tasks approved -> in_progress until every task is ticked and implementation.md is in review
     (in_review); implementation approved -> approved; in changes/archive/ -> done
   rules:
-    - a change takes approved specs, open bugs and open tasks
+    - "a change takes approved specs, open bugs and open tasks that are not blocked: every item in their `blocked-by` is done and they have no `waits-on`"
     - an item is in at most one open change
     - agents never set `status: approved` on any file; the human does, in the file, after asking for changes in the conversation
     - "exception: `approvals:` in .covener/config.yaml may delegate the design.md gate, the tasks.md gate or both to the reviewer, who then approves with `status: approved` and `approved-by: reviewer`, or asks the engineer for changes; implementation.md is never the reviewer's"

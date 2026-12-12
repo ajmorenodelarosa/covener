@@ -31,12 +31,13 @@ is, bugs say where reality deviates from it. A precise file saves every later st
    the id, e.g. `billing/refunds`; small projects may keep specs flat) or modify existing ones, always
    as `status: draft`. Put a spec in the domain that owns the behaviour; if it clearly belongs to
    none, propose a new domain folder to the human.
-   Set `priority` so the backlog orders itself. Describe what must be true with verifiable acceptance
-   criteria and explicit edge cases: a property and its worst case, never an enumeration of the runs
-   that would prove it (*Evidence runs once*, AGENTS.md) — how a criterion is verified is the
-   plan's, and a criterion written as a matrix buys a matrix of executions downstream. Do not
-   prescribe implementation, and never write design or
-   architecture here: that belongs to a change's `design.md`.
+   Set `priority` so the backlog orders itself, `size` so the planner can batch small items, and
+   `blocked-by` or `waits-on` when the item cannot start yet (`specs/TEMPLATE.md`). Describe what
+   must be true with verifiable acceptance criteria and explicit edge cases: a property and its
+   worst case, never an enumeration of the runs that would prove it (*Evidence runs once*,
+   AGENTS.md) — how a criterion is verified is the plan's, and a criterion written as a matrix
+   buys a matrix of executions downstream. Do not prescribe implementation, and never write design
+   or architecture here: that belongs to a change's `design.md`.
    Every criterion that comes from a regulation or a document cites its evidence in `references:`
    (`knowledge/<file>.md#page-N`); quote the exact wording when the law fixes it. No evidence, no
    claim: say "not found in the project knowledge" instead of guessing.

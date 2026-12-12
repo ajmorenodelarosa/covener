@@ -37,7 +37,8 @@ Claude Code, Cursor or any tool that reads `AGENTS.md` into a development team y
   files the change under `changes/archive/`. `covener status --strict` fails CI on that rule and
   every consistency rule. A prototype can turn that gate off; the archive then says so.
 - **The backlog is derived, never written.** Approved specs, open bugs and open tasks that are not in
-  an open change, bugs first, then by priority. Nothing to maintain, nothing for a team to collide on.
+  an open change, bugs first, then by priority; an item that says what it waits for is listed apart
+  as blocked. Nothing to maintain, nothing for a team to collide on.
 - **Skills carry your conventions.** `skills/<name>/SKILL.md` in the Agent Skills open standard,
   linked one by one into `.claude/skills` (Claude Code) and `.agents/skills` (Cursor, Codex,
   Copilot). `frontend`, `backend` and `architecture` ship as templates to fill in; a convention
@@ -153,7 +154,8 @@ covener change archive account-closure                                # only wit
 ```
 
 `start` creates `tasks.md` as a draft listing the items, and nothing else; it refuses an item that
-does not exist, is not ready (a draft spec, a done bug) or is already in another open change.
+does not exist, is not ready (a draft spec, a done bug), is blocked or is already in another open
+change.
 `archive` refuses a change whose `implementation.md` you did not set to `approved`, one whose design
 or tasks are still a draft, and one with an open task; once everything is approved and every task
 is ticked, it sets the items to `done` and moves the folder to `changes/archive/<date>-<name>/`.
@@ -206,7 +208,7 @@ on a delegated gate approved with no `approved-by`. The signature is a line in t
 archive says which changes a person read before code and which ones the reviewer did.
 
 With both gates delegated, "run the backlog unattended" is a complete instruction: the planner
-takes the first item of the ordered backlog, the change goes through design, plan, code, QA and
+takes the first ready item of the ordered backlog, the change goes through design, plan, code, QA and
 review, and as soon as it is in review the planner opens the next one. The run stops when the
 reviewer escalates, when QA or the reviewer fail the same change twice, or when the backlog is
 empty; you come back to a list of implementations to approve. Fill in `skills/architecture` first,
@@ -346,6 +348,30 @@ Next
 waiting for you; a gate delegated to the reviewer is on its list, not yours. `--domain <name>` to focus on one domain, `--json` for machines, `--verbose` for warnings,
 `--strict` to fail CI on errors. No model is involved; it only reads files.
 
+**Blocked and sized items.** Three optional lines in the front matter of a spec, a bug or a task:
+
+```yaml
+blocked-by: [task kyc-archive-eu-region, spec privacy/consent-management]   # items of this repository
+waits-on: "the card provider's test environment"                            # an external cause, free text
+size: small                                                                 # small | medium | large
+```
+
+An item is blocked until everything in its `blocked-by` is `done` and it has no `waits-on`. `status`
+lists blocked items apart from the ones a change may take, each with its reason, and
+`change start` refuses one and says why:
+
+```
+Backlog
+  Items: 1
+  - bug erasure-skips-backups (priority 1, small)
+  Blocked: 1
+  - spec payments/sepa-transfers (priority 3): waits on the card provider's test environment
+```
+
+A `blocked-by` that names no item of the repository, or that closes a loop, is an error: no work
+can ever unblock it. `size` is for the planner, which may put one large item, up to three medium or
+up to six small items of one domain in one change; an item with no size goes alone.
+
 **Follow-ups.** What a change finds and does not fix, a defect that predates it or the refactor a
 fix suggests, is one line under `## Follow-ups` in its `implementation.md`:
 `- bug|task: <the property in one line> — <place> (qa|review|engineer)`. `status` counts the open
@@ -357,7 +383,7 @@ only stops a finding from ending with the session that made it.
 Errors are the rules that protect your authority and the repository's consistency: an item `done`
 or a change archived without your approval of its implementation; tasks approved over a draft
 design, or an implementation started over draft tasks; an item in two open changes; a draft spec or
-an unknown id in a change; a change with no `tasks.md`; invalid statuses or unparsable files; a
+an unknown id in a change; a `blocked-by` that names no item or closes a loop; a change with no `tasks.md`; invalid statuses or unparsable files; a
 change in `review` whose latest QA or review verdict is `fail`, so you are never asked to approve
 work an agent failed; a design or plan signed by the reviewer on a gate you did not delegate, or a
 delegated gate approved with no signature; an archived change closed with `approval: off` whose own
@@ -616,8 +642,10 @@ There is no architect role. The reviewer is the architect: the engineer designs 
 change, what an architect would carry in their head lives in `skills/architecture/SKILL.md`, and
 the reviewer judges every design against it, at the gate when you delegate it and at the end always.
 
-The planner answers one question: what is the most important thing now. Ask it when you want a
-recommendation with reasons before you start a change, and skip it when you already know; with the
+The planner answers one question: what is the most important thing now. It takes the first item
+that is not blocked, and may batch small items of one domain into one change when they say their
+`size`. Ask it when you want a recommendation with reasons before you start a change, and skip it
+when you already know; with the
 first two gates delegated it can also run the backlog unattended, item by item, until an
 implementation waits for you. Turn it off (`planner: off`) and nothing else changes.
 

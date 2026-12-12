@@ -1,7 +1,7 @@
 """``covener change``: start a change, and archive it once you have approved the implementation.
 
 Both are deterministic file operations with the rules enforced, not merely reported:
-``start`` refuses an item that is not ready or is already in an open change, and ``archive``
+``start`` refuses an item that is not ready, is blocked or is already in an open change, and ``archive``
 refuses a change whose ``implementation.md`` you did not set to ``approved``, or with an open task.
 """
 
@@ -82,6 +82,9 @@ def start(
         open_change = next((c for c in repo.changes_of(key, open_only=True)), None)
         if open_change is not None:
             raise ChangeError(f"{kind} {item_id} is already in the open change {open_change.name!r}")
+        reasons = repo.blockers(item)
+        if reasons:
+            raise ChangeError(f"{kind} {item_id} is blocked and no change takes it yet: {'; '.join(reasons)}")
 
     report = ChangeReport(action="started", name=name)
     directory.mkdir(parents=True)
