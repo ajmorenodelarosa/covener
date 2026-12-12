@@ -359,7 +359,23 @@ Next
 
 *Pending human review* counts the gates that are yours: a design, a plan or an implementation
 waiting for you; a gate delegated to the reviewer is on its list, not yours. `--domain <name>` to focus on one domain, `--json` for machines, `--verbose` for warnings,
-`--strict` to fail CI on errors. No model is involved; it only reads files.
+`--strict` to fail CI on errors, `--worktrees` to see every checkout. No model is involved; it only reads files.
+
+**Worktrees.** Agents working in parallel usually do it in separate git worktrees, and a change
+opened in one is invisible from the others until it is merged. `--worktrees` adds what git knows:
+
+```
+Worktrees
+  /work/bank [main] (this checkout)
+    account-closure: in review, changed 2 h ago; also open in /work/bank-sepa
+  /work/bank-sepa [sepa-transfers]
+    account-closure: in review, changed 2 h ago; also open in /work/bank
+    sepa-transfers: in progress, changed 4 min ago
+```
+
+The age is that of the newest file in the change's folder in that checkout. `change start` reads
+the same list and refuses an item that an open change in another worktree already holds, unless
+this checkout has that change in its archive: then the other one is only behind.
 
 **Blocked and sized items.** Three optional lines in the front matter of a spec, a bug or a task:
 
@@ -415,7 +431,11 @@ developers work in parallel without stepping on each other, and a unit of review
 - Changes are named by what they deliver (`account-closure`, `fix-token-refresh`), never numbered, so
   two people branching on the same day cannot collide.
 - An item is in at most one open change; `covener status` flags a second one after a merge, and
-  `change start` refuses it in the first place.
+  `change start` refuses it in the first place, also when the change that holds it is open in
+  another worktree of the repository.
+- `covener status --worktrees` reads `git worktree list` and shows, for each checkout, its open
+  changes, their state and how long ago their files last changed, and says where the same change
+  is open in two of them.
 - Specs, bugs and tasks are one file each and there is no backlog file, so there is no shared list to
   fight over.
 - Finished changes are archived by date. Everything is committed: one commit per change when it
@@ -638,7 +658,7 @@ model. `AGENTS.md` tells the agents when to use which.
 |---|---|---|---|
 | CLI | people, CI | installed | `covener init`, `status`, `change start`, `change archive`, `change close`, `knowledge`, `serve` |
 | Instructions | the model, at session start | `AGENTS.md`, `agents/*.md` | when to use each tool or command |
-| MCP tools | the model, any time | `.mcp.json`, `.cursor/mcp.json`, written by `init` | `status` (optionally for one domain), `search_knowledge`, `list_knowledge_sources` |
+| MCP tools | the model, any time | `.mcp.json`, `.cursor/mcp.json`, written by `init` | `status` (optionally for one domain, or with every worktree), `search_knowledge`, `list_knowledge_sources` |
 | Chat commands | you, as shortcuts | `.claude/commands`, `.cursor/commands` | roadmap |
 
 ```bash
@@ -709,7 +729,7 @@ approvals:
 ```bash
 pip install covener            # or: uv tool install covener / pipx install covener
 covener init                   # --tools claude,cursor  --dry-run  --adopt  --install-agents  --update-defaults
-covener status                 # --domain <name>  --json  --verbose  --strict
+covener status                 # --domain <name>  --json  --verbose  --strict  --worktrees
 covener change start <name>    # --spec ID  --bug ID  --task ID
 covener change archive <name>
 covener change close <name>    # archive and commit, staging only the change's own paths

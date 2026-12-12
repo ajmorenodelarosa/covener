@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -254,6 +256,52 @@ def test_close_archives_and_commits_only_the_changes_own_paths(repo: Path, capsy
     assert "status: done" in (repo / "specs" / "privacy" / "account-closure.md").read_text(encoding="utf-8")
     assert git_out("status", "--porcelain") == ["?? notes.txt"]
     assert main(["-C", str(repo), "status", "--strict"]) == 0
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_a_change_open_in_another_worktree_is_seen_from_this_one(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """Agents in parallel worktrees cannot see each other's changes/ until a merge; git knows where they are."""
+    (repo / ".git").rmdir()
+    _git(repo, "init", "-q", "-b", "main")
+    spec(repo, "billing/refunds")
+    bug(repo, "rounding")
+    change(repo, "refund-flow", items=["spec: billing/refunds"], tasks="draft", body="")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "base")
+    second = tmp_path_factory.mktemp("worktrees") / "second"
+    _git(repo, "worktree", "add", "-q", "-b", "second", str(second))
+
+    # The second checkout takes the bug; nothing in this one says so, and `start` still refuses it here.
+    change_module.start(second, cfg(second), "fix-rounding", bugs=["rounding"])
+    three_hours_ago = time.time() - 3 * 3600
+    os.utime(second / "changes" / "fix-rounding" / "tasks.md", (three_hours_ago, three_hours_ago))
+    with pytest.raises(
+        change_module.ChangeError, match="already in the open change 'fix-rounding' in another worktree"
+    ):
+        change_module.start(repo, cfg(repo), "fix-rounding-too", bugs=["rounding"])
+
+    # `status --worktrees`: each checkout, its open changes, their age, and the change open in both.
+    assert compute(repo, cfg(repo))[2].worktrees is None  # only when asked
+    snapshot = compute(repo, cfg(repo), worktrees=True)[2]
+    here, there = snapshot.worktrees
+    assert (here["branch"], here["current"], there["branch"], there["current"]) == ("main", True, "second", False)
+    assert [c["name"] for c in here["changes"]] == ["refund-flow"]
+    assert [(c["name"], c["state"]) for c in there["changes"]] == [
+        ("fix-rounding", "not_started"),
+        ("refund-flow", "not_started"),
+    ]
+    assert here["changes"][0]["also_in"] == [there["path"]] and there["changes"][0]["also_in"] == []
+    text = render_text(snapshot).splitlines()
+    assert f"  {there['path']} [second]" in text and f"  {here['path']} [main] (this checkout)" in text
+    assert "    fix-rounding: not started, changed 3 h ago" in text
+    assert f"    refund-flow: not started, changed just now; also open in {there['path']}" in text
+
+    # A checkout that is merely behind does not hold the item: this one already archived that change.
+    shutil.rmtree(repo / "changes" / "refund-flow")
+    change(repo, "2026-09-01-refund-flow", items=["spec: billing/refunds"], implementation="approved", archived=True)
+    change_module.start(repo, cfg(repo), "refunds-again", specs=["billing/refunds"])
 
 
 def test_the_whole_cycle_from_backlog_to_archive(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:

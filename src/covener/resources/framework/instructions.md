@@ -40,7 +40,7 @@ reviewer on a delegated gate, signed `approved-by: reviewer`.
 | # | Step | Owner | Output | Gate |
 |---|---|---|---|---|
 | 1 | Item | product | a spec (criteria and edge cases), a bug or a task | the human approves the spec |
-| 2 | Start | human or planner | `covener change start <name> --spec <id>` (or `--bug`, `--task`) | the CLI refuses an item that is not ready, is blocked or is already in an open change |
+| 2 | Start | human or planner | `covener change start <name> --spec <id>` (or `--bug`, `--task`) | the CLI refuses an item that is not ready, is blocked or is already in an open change, in this checkout or another worktree |
 | 3 | Design | engineer | `design.md`, when the change needs one (*A design is shape*) | human, or the reviewer when delegated |
 | 4 | Plan | engineer | `tasks.md`: one checkbox per step, in order, each naming the criterion, expected behaviour or done-when it serves | human or reviewer; with both gates delegated, design and plan are handed together and judged in one pass |
 | 5 | Build | engineer | code and tests, tasks ticked as finished, the suite run once over the final state with its commands and exit codes in `implementation.md` | — |
@@ -128,7 +128,8 @@ check and no line. Skills are how this project's conventions and its architectur
 4. Never state what a regulation or document says without evidence from `knowledge/`; if there is
    none, say so. Items that depend on such a statement cite it in `references:`.
 5. Use the `status` tool (or `covener status`) before starting work and after changing statuses: it
-   lists the backlog, the open changes, the skills, what is next and what is inconsistent.
+   lists the backlog, the open changes, the skills, what is next and what is inconsistent, and with
+   `--worktrees` the changes open in every checkout of the repository.
 
 Unattended runs. When the human asks for the backlog to be run without them and `approvals:`
 delegates the design and the tasks to the reviewer, the agents take every routine decision

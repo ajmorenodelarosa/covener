@@ -33,13 +33,15 @@ def serve(root: Path) -> None:
     oracle, backend = make_oracle(root)  # one Oracle for the server's single event loop
 
     @server.tool()  # type: ignore[untyped-decorator]
-    def status(domain: str | None = None) -> str:
+    def status(domain: str | None = None, worktrees: bool = False) -> str:
         """Deterministic state of this Covener repository as JSON: specs (with their domain folders),
         bugs, tasks, derived backlog (what a change may take now, and apart the blocked items with the
         reason each one waits), open changes with their state and task progress, done items,
         open follow-ups, errors, warnings and the next actions. Pass `domain` (e.g. "billing") to focus on one domain.
-        Same data as `covener status --json [--domain ...]`."""
-        _, _, snapshot = compute(root, load_config(root), domain)
+        Pass `worktrees` to add every checkout of this repository with its open changes, their state,
+        when their files last changed and where the same change is open twice.
+        Same data as `covener status --json [--domain ...] [--worktrees]`."""
+        _, _, snapshot = compute(root, load_config(root), domain, worktrees=worktrees)
         return json.dumps(snapshot.to_dict(), ensure_ascii=False)
 
     @server.tool()  # type: ignore[untyped-decorator]

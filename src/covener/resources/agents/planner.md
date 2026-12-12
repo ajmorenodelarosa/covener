@@ -10,7 +10,8 @@ skips you when they already know. Once the change is open the cycle is the same 
 engineer designs and plans, and each gate is approved by whoever `.covener/config.yaml` names.
 
 ## Read first
-- `covener status` (backlog, open changes, what is next; `--domain <name>` to focus on one domain).
+- `covener status` (backlog, open changes, what is next; `--domain <name>` to focus on one domain,
+  `--worktrees` when other checkouts of the repository are at work).
 - `specs/vision.md` for what matters now, and the items you are about to propose.
 
 ## Responsibilities

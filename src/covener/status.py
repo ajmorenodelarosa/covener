@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,7 @@ from .config import Config
 from .repo import ItemKey, Repository, load_repository
 from .validate import PLACEHOLDER_MARKERS as PLACEHOLDERS
 from .validate import Report, validate
+from .worktrees import checkouts, last_changed
 
 
 @dataclass
@@ -37,8 +39,12 @@ class StatusSnapshot:
     actions: list[str] = field(default_factory=list)
     issues: list[dict[str, str]] = field(default_factory=list)
     domain: str | None = None  # set when the snapshot is filtered to one domain
+    # Only with --worktrees: each checkout (path, branch, current) and its open changes (name, state,
+    # items, changed: when its files were last written, also_in: the other checkouts where it is open).
+    worktrees: list[dict[str, Any]] | None = None
 
     def to_dict(self) -> dict[str, Any]:
+        asked = {} if self.worktrees is None else {"worktrees": self.worktrees}
         return {
             "root": self.root,
             "domain": self.domain,
@@ -62,6 +68,7 @@ class StatusSnapshot:
             },
             "actions": self.actions,
             "issues": self.issues,
+            **asked,
         }
 
 
@@ -188,6 +195,61 @@ def build_snapshot(repo: Repository, report: Report, domain: str | None = None) 
     )
 
 
+def worktree_view(root: Path, config: Config) -> list[dict[str, Any]]:
+    """The open changes of every checkout of this repository, and where the same one is open twice."""
+    found = checkouts(root, config)
+    return [
+        {
+            "path": str(checkout.root),
+            "branch": checkout.branch,
+            "current": checkout.current,
+            "changes": [
+                {
+                    "name": change.name,
+                    "state": change.state,
+                    "items": [f"{kind} {item_id}" for kind, item_id in change.items],
+                    "changed": datetime.fromtimestamp(last_changed(checkout, change), timezone.utc).isoformat(
+                        timespec="seconds"
+                    ),
+                    "also_in": [
+                        str(other.root)
+                        for other in found
+                        if other is not checkout and any(c.name == change.name for c in other.changes)
+                    ],
+                }
+                for change in checkout.changes
+            ],
+        }
+        for checkout in found
+    ]
+
+
+def _ago(moment: str, now: datetime) -> str:
+    minutes = int((now - datetime.fromisoformat(moment)).total_seconds() // 60)
+    if minutes < 1:
+        return "just now"
+    if minutes < 60:
+        return f"{minutes} min ago"
+    return f"{minutes // 60} h ago" if minutes < 48 * 60 else f"{minutes // (24 * 60)} d ago"
+
+
+def _worktree_lines(worktrees: list[dict[str, Any]]) -> list[str]:
+    lines = ["", "Worktrees"]
+    if not worktrees:
+        return lines + ["  git lists no checkout here"]
+    now = datetime.now(timezone.utc)
+    for checkout in worktrees:
+        here = " (this checkout)" if checkout["current"] else ""
+        lines.append(f"  {checkout['path']} [{checkout['branch'] or 'detached'}]{here}")
+        for change in checkout["changes"]:
+            also = f"; also open in {', '.join(change['also_in'])}" if change["also_in"] else ""
+            state = change["state"].replace("_", " ")
+            lines.append(f"    {change['name']}: {state}, changed {_ago(change['changed'], now)}{also}")
+        if not checkout["changes"]:
+            lines.append("    no open change")
+    return lines
+
+
 def _count_lines(title: str, counts: dict[str, int]) -> list[str]:
     return [title] + [f"  {key.capitalize()}: {value}" for key, value in counts.items()]
 
@@ -230,6 +292,8 @@ def render_text(snapshot: StatusSnapshot, verbose: bool = False) -> str:
                 lines.append(f"    - {item}")
     else:
         lines.append("  Open: none")
+    if snapshot.worktrees is not None:
+        lines += _worktree_lines(snapshot.worktrees)
     if snapshot.done:
         lines += ["", "Done"]
         for entry in snapshot.done:
@@ -261,7 +325,12 @@ def render_json(snapshot: StatusSnapshot) -> str:
     return json.dumps(snapshot.to_dict(), indent=2)
 
 
-def compute(root: Path, config: Config, domain: str | None = None) -> tuple[Repository, Report, StatusSnapshot]:
+def compute(
+    root: Path, config: Config, domain: str | None = None, worktrees: bool = False
+) -> tuple[Repository, Report, StatusSnapshot]:
     repo = load_repository(root, config)
     report = validate(repo)
-    return repo, report, build_snapshot(repo, report, domain)
+    snapshot = build_snapshot(repo, report, domain)
+    if worktrees:
+        snapshot.worktrees = worktree_view(root, config)
+    return repo, report, snapshot

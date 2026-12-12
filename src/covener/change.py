@@ -1,7 +1,8 @@
 """``covener change``: start a change, and archive it once you have approved the implementation.
 
 Deterministic file operations with the rules enforced, not merely reported:
-``start`` refuses an item that is not ready, is blocked or is already in an open change, and ``archive``
+``start`` refuses an item that is not ready, is blocked or is already in an open change, here or in
+another worktree of the repository, and ``archive``
 refuses a change whose ``implementation.md`` you did not set to ``approved``, or with an open task.
 ``close`` is ``archive`` plus the commits done by hand around it, staging the change's own paths only.
 """
@@ -19,6 +20,7 @@ from .config import Config
 from .init import read_resource
 from .repo import (
     ARCHIVE_DIR,
+    ARCHIVED_NAME_RE,
     IMPLEMENTATION_FILE,
     TASKS_FILE,
     Change,
@@ -27,6 +29,7 @@ from .repo import (
     is_git_repo,
     load_repository,
 )
+from .worktrees import checkouts
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 RESERVED_CHANGE_NAMES: frozenset[str] = frozenset({ARCHIVE_DIR, "template"})
@@ -97,6 +100,17 @@ def start(
         reasons = repo.blockers(item)
         if reasons:
             raise ChangeError(f"{kind} {item_id} is blocked and no change takes it yet: {'; '.join(reasons)}")
+    # Another worktree of this repository may hold the item in a change this checkout cannot see yet.
+    # A change already archived here is that checkout being behind, not the item being taken.
+    archived_here = {m.group("name") for c in repo.changes if c.archived and (m := ARCHIVED_NAME_RE.match(c.name))}
+    for checkout in checkouts(root, config):
+        for other in [] if checkout.current else checkout.changes:
+            taken = next((key for key in wanted if key in other.items), None)
+            if taken is not None and other.name not in archived_here:
+                raise ChangeError(
+                    f"{taken[0]} {taken[1]} is already in the open change {other.name!r} in another worktree: "
+                    f"{checkout.root} [{checkout.branch or 'detached'}]"
+                )
 
     report = ChangeReport(action="started", name=name)
     directory.mkdir(parents=True)

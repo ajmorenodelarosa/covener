@@ -49,6 +49,14 @@ Every field and section below is optional: a repository that uses none of them b
   everything; with the gate off, uncommitted work outside the change's folder is refused before
   anything is written. It never sets `approved`. `change archive` is unchanged; `status` now names
   `change close` as the next step for a change that passed with the gate off.
+- **Changes visible across worktrees.** `covener status --worktrees` reads `git worktree list` and
+  adds a Worktrees section: each checkout with its branch, its open changes, their state and how
+  long ago the newest file of each changed, and, when the same change is open in two checkouts,
+  which ones (`worktrees` in `--json`; a `worktrees` argument on the MCP `status` tool).
+  `change start` also refuses an item that an open change in another worktree of the same
+  repository already holds, and names the checkout; a change this checkout has already archived
+  does not count, since the other checkout is only behind. Outside git, or with a single
+  checkout, nothing changes.
 
 ## [0.11.0] - 2026-10-05
 

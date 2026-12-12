@@ -90,6 +90,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     status_parser.add_argument("-v", "--verbose", action="store_true", help="also list warnings")
     status_parser.add_argument(
+        "--worktrees",
+        action="store_true",
+        help="also list every checkout of this repository (git worktree list) with its open changes",
+    )
+    status_parser.add_argument(
         "--strict", action="store_true", help="exit with status 1 when errors are found (for CI)"
     )
     return parser
@@ -134,7 +139,7 @@ def cmd_status(args: argparse.Namespace) -> int:
     try:
         root = _root(args)
         config = load_config(root)
-        _, report, snapshot = compute(root, config, args.domain)
+        _, report, snapshot = compute(root, config, args.domain, worktrees=args.worktrees)
     except (ConfigError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
