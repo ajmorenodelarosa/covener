@@ -88,6 +88,14 @@ def change(
         write(root, f"{folder}/implementation.md", f"---\nstatus: {implementation}\n---\n{entries}")
 
 
+@pytest.fixture(autouse=True)
+def _git_acts_on_the_tests_own_repositories(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Under a hook or `git rebase --exec`, git exports GIT_DIR and its companions, and an inherited
+    one would aim every `git init` and `git commit` of these tests at the repository being developed."""
+    for name in [name for name in os.environ if name.startswith("GIT_")]:
+        monkeypatch.delenv(name)
+
+
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
     """A freshly initialised repository with a real vision."""

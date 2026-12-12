@@ -49,7 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     change_parser = subparsers.add_parser(
-        "change", help="the unit of work: start one, archive it once you have approved its implementation"
+        "change", help="the unit of work: start one, archive or close it once you have approved its implementation"
     )
     change_sub = change_parser.add_subparsers(dest="change_command", required=True)
     start = change_sub.add_parser("start", help="create changes/<name>/ for a spec, bug or task")
@@ -62,6 +62,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="mark the change's items done and move it to changes/archive/ (needs implementation.md approved)",
     )
     archive.add_argument("name")
+    close = change_sub.add_parser(
+        "close",
+        help="archive the change and commit it, staging only its own paths (sets review first when the "
+        "implementation gate is off)",
+    )
+    close.add_argument("name")
 
     knowledge = subparsers.add_parser("knowledge", help="project knowledge: documents agents consult with evidence")
     knowledge_sub = knowledge.add_subparsers(dest="knowledge_command", required=True)
@@ -159,6 +165,8 @@ def cmd_change(args: argparse.Namespace) -> int:
         config = load_config(root)
         if args.change_command == "start":
             report = change_module.start(root, config, args.name, args.spec, args.bug, args.task)
+        elif args.change_command == "close":
+            report = change_module.close(root, config, args.name)
         else:
             report = change_module.archive(root, config, args.name)
     except (ConfigError, change_module.ChangeError, OSError) as exc:

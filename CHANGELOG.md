@@ -40,6 +40,15 @@ Every field and section below is optional: a repository that uses none of them b
   on every use, well above the 5,000 the Agent Skills guidance suggests for a `SKILL.md`, and the
   size past which a harness's shell tool may return only the first part of a file with no error:
   it marks a file that is too long, not one that is merely full.
+- **`covener change close <name>`.** `archive` plus the commits made by hand around it, under the
+  same rules. With the implementation gate on it refuses unless the human approved, then archives
+  and commits `<name>: archive`. With `approvals: {implementation: off}` it checks the closing
+  rule, sets `implementation.md` to `status: review` when it is still `in-progress`, commits the
+  change's folder as `<name>: review`, archives, and commits the archive. It stages only the
+  change's own paths (its folder, the archive folder and the item files it marked done) and never
+  everything; with the gate off, uncommitted work outside the change's folder is refused before
+  anything is written. It never sets `approved`. `change archive` is unchanged; `status` now names
+  `change close` as the next step for a change that passed with the gate off.
 
 ## [0.11.0] - 2026-10-05
 

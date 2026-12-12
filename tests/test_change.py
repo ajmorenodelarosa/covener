@@ -184,6 +184,78 @@ def test_with_the_implementation_gate_off_the_rule_closes_the_change(repo: Path)
     assert "change.invalid-approval" in errors(repo)
 
 
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_close_archives_and_commits_only_the_changes_own_paths(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """`change close` is `archive` plus the commits around it: the same rules, and never another file."""
+    (repo / ".git").rmdir()
+    _git(repo, "init", "-q")
+    for key, value in (("user.email", "t@example.com"), ("user.name", "t"), ("commit.gpgsign", "false")):
+        _git(repo, "config", key, value)
+    spec(repo, "privacy/account-closure")
+    bug(repo, "rounding")
+    write(repo, "app.py", "print('closure')\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "base")
+
+    def git_out(*args: str) -> list[str]:
+        done = subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, encoding="utf-8")
+        return done.stdout.splitlines()
+
+    # The gate is yours: nothing closes until you approved, and then one commit carries the archive.
+    passing = "## Summary\nBuilt.\n\n## QA\nVerdict: pass\n\n## Review\nVerdict: pass\n"
+    change(repo, "fix-rounding", items=["bug: rounding"], implementation="review", entries=passing)
+    assert main(["-C", str(repo), "change", "close", "fix-rounding"]) == 2
+    assert "not 'approved'" in capsys.readouterr().err and git_out("log", "--format=%s") == ["base"]
+    change(repo, "fix-rounding", items=["bug: rounding"], implementation="approved", entries=passing)
+    write(repo, "app.py", "print('someone else is working here')\n")
+    _git(repo, "add", "app.py")  # even staged, it is not this change's
+    write(repo, "notes.txt", "untracked and unrelated\n")
+    report = change_module.close(repo, cfg(repo), "fix-rounding", when="2026-09-28")
+    assert report.action == "closed" and any(n.endswith("'fix-rounding: archive'") for n in report.notes)
+    assert git_out("show", "--name-only", "--format=%s", "HEAD") == [
+        "fix-rounding: archive",
+        "",
+        "bugs/rounding.md",
+        "changes/archive/2026-09-28-fix-rounding/implementation.md",
+        "changes/archive/2026-09-28-fix-rounding/tasks.md",
+    ]
+    assert git_out("status", "--porcelain") == ["M  app.py", "?? notes.txt"]  # left as they were, not committed
+
+    # The gate off: the closing rule first, and nothing is written while it does not hold.
+    closing = cfg(repo)
+    closing.approvals["implementation"] = "off"
+    write(repo, ".covener/config.yaml", closing.render())
+    items = ["spec: privacy/account-closure"]
+
+    def build(entries: str) -> None:
+        change(repo, "account-closure", items=items, design="approved", implementation="in-progress", entries=entries)
+
+    record = repo / "changes" / "account-closure" / "implementation.md"
+    build(passing.replace("## Review\nVerdict: pass", "## Review\nVerdict: fail"))
+    with pytest.raises(change_module.ChangeError, match="latest review verdict is 'fail'"):
+        change_module.close(repo, cfg(repo), "account-closure")
+    build(passing)
+    with pytest.raises(change_module.ChangeError, match=r"outside its folder is uncommitted: .*app\.py"):
+        change_module.close(repo, cfg(repo), "account-closure")
+    assert record.read_text(encoding="utf-8").startswith("---\nstatus: in-progress\n")
+    _git(repo, "commit", "-qam", "account-closure")  # the engineer commits the code; the record is close's
+    # Then: the record to review, committed; the archive, committed; and no approval anywhere.
+    change_module.close(repo, cfg(repo), "account-closure", when="2026-09-28")
+    assert git_out("log", "--format=%s", "-3") == [
+        "account-closure: archive",
+        "account-closure: review",
+        "account-closure",
+    ]
+    assert git_out("show", "--name-only", "--format=", "HEAD~1") == [
+        f"changes/account-closure/{name}" for name in ("design.md", "implementation.md", "tasks.md")
+    ]
+    archived = repo / "changes" / "archive" / "2026-09-28-account-closure" / "implementation.md"
+    assert archived.read_text(encoding="utf-8").startswith("---\nstatus: review\napproval: off\n")
+    assert "status: done" in (repo / "specs" / "privacy" / "account-closure.md").read_text(encoding="utf-8")
+    assert git_out("status", "--porcelain") == ["?? notes.txt"]
+    assert main(["-C", str(repo), "status", "--strict"]) == 0
+
+
 def test_the_whole_cycle_from_backlog_to_archive(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     spec(repo, "privacy/account-closure", priority="high")
     task(repo, "upgrade-deps")

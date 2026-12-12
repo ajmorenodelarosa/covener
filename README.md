@@ -151,6 +151,7 @@ happened.
 ```bash
 covener change start account-closure --spec privacy/account-closure   # --bug, --task, repeatable
 covener change archive account-closure                                # only with your approval
+covener change close account-closure                                  # the same archive, committed
 ```
 
 `start` creates `tasks.md` as a draft listing the items, and nothing else; it refuses an item that
@@ -160,6 +161,15 @@ change.
 or tasks are still a draft, and one with an open task; once everything is approved and every task
 is ticked, it sets the items to `done` and moves the folder to `changes/archive/<date>-<name>/`.
 The rule is executed, not merely reported.
+
+`close` is `archive` plus the commits you would make by hand around it, under the same rules. With
+your approval in `implementation.md` it archives and commits the archive as `<name>: archive`. With
+the implementation gate off it checks the closing rule, sets `implementation.md` to `review` if it
+is still `in-progress`, commits the change's folder as `<name>: review`, archives and commits the
+archive. It stages only the change's own paths (its folder, the archive folder and the item files
+it marked done), never everything: other work in the tree stays as it was, and with the gate off
+uncommitted work outside the change's folder is a refusal, not something `close` commits for you.
+It never sets `approved`.
 
 **Three gates, one mechanism.** Design before tasks, tasks before code, and you approve each in the
 file itself, the way you approve a spec.
@@ -227,7 +237,7 @@ approvals:
 ```
 
 No one approves anything and nothing pretends otherwise. Once a change is in review and committed,
-the engineer runs `covener change archive`, which closes it only when every task is ticked, the
+the engineer runs `covener change close`, which closes it only when every task is ticked, the
 design and the plan are approved, the latest QA and review verdicts pass and nothing is
 uncommitted. A verdict judges the change, not the codebase: a defect that predates the change
 becomes a bug in the backlog, not a blocked round, so a change closes on its own criteria instead
@@ -626,7 +636,7 @@ model. `AGENTS.md` tells the agents when to use which.
 
 | Level | For | Registered in | Covener |
 |---|---|---|---|
-| CLI | people, CI | installed | `covener init`, `status`, `change start`, `change archive`, `knowledge`, `serve` |
+| CLI | people, CI | installed | `covener init`, `status`, `change start`, `change archive`, `change close`, `knowledge`, `serve` |
 | Instructions | the model, at session start | `AGENTS.md`, `agents/*.md` | when to use each tool or command |
 | MCP tools | the model, any time | `.mcp.json`, `.cursor/mcp.json`, written by `init` | `status` (optionally for one domain), `search_knowledge`, `list_knowledge_sources` |
 | Chat commands | you, as shortcuts | `.claude/commands`, `.cursor/commands` | roadmap |
@@ -702,6 +712,7 @@ covener init                   # --tools claude,cursor  --dry-run  --adopt  --in
 covener status                 # --domain <name>  --json  --verbose  --strict
 covener change start <name>    # --spec ID  --bug ID  --task ID
 covener change archive <name>
+covener change close <name>    # archive and commit, staging only the change's own paths
 covener knowledge build        # --no-graph  --dry-run        (covener[knowledge] or [oracle])
 covener knowledge ask "..."    # --json
 covener serve                  # MCP over stdio               (covener[mcp])

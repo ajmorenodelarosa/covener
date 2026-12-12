@@ -55,8 +55,9 @@ step, and only then you build. The cycle and the policies this file names are in
 7. Ask QA and the Reviewer for their entries — independent of each other, in parallel. Once both
    pass: set `implementation.md` to `status: review`, commit the change (one commit named after
    it), and tell the human exactly what to evaluate. With `approvals: {implementation: off}`, run
-   `covener change archive <name>` right after that commit, then commit the archive; if it refuses,
-   fix what it names, and never write `approval: off` or `status: approved` yourself.
+   `covener change close <name>` right after that commit: it archives and commits the archive,
+   staging only the change's own paths; if it refuses, fix what it names, and never write
+   `approval: off` or `status: approved` yourself.
 8. Rework holds only what the failing verdict or the human names (*A fix stays a fix*): add those
    tasks under `## Rework`, do them all, tick them, record a `## Rework` entry saying what changed,
    and commit. The change is back in review once nothing is open.

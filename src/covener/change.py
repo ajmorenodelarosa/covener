@@ -1,8 +1,9 @@
 """``covener change``: start a change, and archive it once you have approved the implementation.
 
-Both are deterministic file operations with the rules enforced, not merely reported:
+Deterministic file operations with the rules enforced, not merely reported:
 ``start`` refuses an item that is not ready, is blocked or is already in an open change, and ``archive``
 refuses a change whose ``implementation.md`` you did not set to ``approved``, or with an open task.
+``close`` is ``archive`` plus the commits done by hand around it, staging the change's own paths only.
 """
 
 from __future__ import annotations
@@ -10,20 +11,30 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 
 from .config import Config
 from .init import read_resource
-from .repo import ARCHIVE_DIR, IMPLEMENTATION_FILE, TASKS_FILE, Change, ItemKey, is_git_repo, load_repository
+from .repo import (
+    ARCHIVE_DIR,
+    IMPLEMENTATION_FILE,
+    TASKS_FILE,
+    Change,
+    ItemKey,
+    Repository,
+    is_git_repo,
+    load_repository,
+)
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 RESERVED_CHANGE_NAMES: frozenset[str] = frozenset({ARCHIVE_DIR, "template"})
+COMMIT_THE_ARCHIVE = "Commit the archive."  # the one step `archive` leaves to you, and `close` takes
 
 
 class ChangeError(ValueError):
-    """Raised when a change cannot be started or archived."""
+    """Raised when a change cannot be started, archived or closed."""
 
 
 @dataclass
@@ -34,6 +45,7 @@ class ChangeReport:
     moved: list[str] = field(default_factory=list)
     updated: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    touched: list[str] = field(default_factory=list)  # every path the action wrote, moved or removed
 
     def render(self) -> str:
         lines = [f"Change {self.name}: {self.action}"]
@@ -119,15 +131,8 @@ def _uncommitted(root: Path, change: Change) -> list[str]:
     return dirty
 
 
-def archive(root: Path, config: Config, name: str, when: str = "") -> ChangeReport:
-    """Mark the change's items done and move it to ``changes/archive/<date>-<name>/``.
-
-    Refuses unless ``implementation.md`` is ``approved`` by the human, and while a task is open. With
-    ``approvals: {implementation: off}`` there is no approval: a change in ``review`` closes when every
-    task is ticked, the design and the plan are approved, QA and the reviewer pass and the change is
-    committed, and ``implementation.md`` records ``approval: off``.
-    """
-    repo = load_repository(root, config)
+def _open_change(repo: Repository, name: str) -> Change:
+    """The open change of that name, with a record to judge; otherwise say what is there instead."""
     change = next((c for c in repo.changes if c.name == name and not c.archived), None)
     if change is None:
         archived = next(
@@ -141,6 +146,19 @@ def archive(root: Path, config: Config, name: str, when: str = "") -> ChangeRepo
             f"{change.path} has no {IMPLEMENTATION_FILE} (state: {change.state.replace('_', ' ')}); "
             "nothing is archived without your approval of the implementation"
         )
+    return change
+
+
+def archive(root: Path, config: Config, name: str, when: str = "") -> ChangeReport:
+    """Mark the change's items done and move it to ``changes/archive/<date>-<name>/``.
+
+    Refuses unless ``implementation.md`` is ``approved`` by the human, and while a task is open. With
+    ``approvals: {implementation: off}`` there is no approval: a change in ``review`` closes when every
+    task is ticked, the design and the plan are approved, QA and the reviewer pass and the change is
+    committed, and ``implementation.md`` records ``approval: off``.
+    """
+    repo = load_repository(root, config)
+    change = _open_change(repo, name)
     gate_off = config.approvals["implementation"] == "off"
     by_rule = gate_off and not change.approved
     if by_rule:
@@ -187,10 +205,10 @@ def archive(root: Path, config: Config, name: str, when: str = "") -> ChangeRepo
         stamped = re.sub(r"^(status:.*)$", r"\1\napproval: off", text, count=1, flags=re.MULTILINE)
         record.write_text(stamped, encoding="utf-8")
         report.updated.append(f"{change.implementation_file} (approval: off)")
-        report.notes.append(
-            "Closed without approval: approvals.implementation is off, and QA and the reviewer passed. "
-            "Commit the archive."
-        )
+        report.notes += [
+            "Closed without approval: approvals.implementation is off, and QA and the reviewer passed.",
+            COMMIT_THE_ARCHIVE,
+        ]
 
     for kind, item_id in change.items:
         item = repo.item_by_key.get((kind, item_id))
@@ -203,8 +221,82 @@ def archive(root: Path, config: Config, name: str, when: str = "") -> ChangeRepo
         if updated != item_text:
             path.write_text(updated, encoding="utf-8")
             report.updated.append(f"{item.path} (status: done)")
+            report.touched.append(item.path)
 
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(source), str(target))
     report.moved.append(f"{change.path} -> {target.relative_to(root).as_posix()}")
+    report.touched += [change.path, target.relative_to(root).as_posix()]
+    return report
+
+
+def _git(root: Path, *args: str) -> str:
+    try:
+        result = subprocess.run(["git", *args], cwd=root, capture_output=True, encoding="utf-8", check=True)
+    except OSError as exc:
+        raise ChangeError(f"could not run git: {exc}") from exc
+    except subprocess.CalledProcessError as exc:
+        raise ChangeError(f"git {args[0]} failed: {(exc.stderr or exc.stdout or '').strip()}") from exc
+    return result.stdout
+
+
+def _commit(root: Path, message: str, paths: list[str]) -> str:
+    """Commit exactly these paths, whatever else is staged or modified, and say which commit it was."""
+    # A folder that moved away is named only when git knew it: a pathspec that matches nothing is fatal.
+    paths = [path for path in paths if (root / path).exists() or _git(root, "ls-files", "--", path)]
+    _git(root, "add", "--", *paths)
+    _git(root, "commit", "-q", "-m", message, "--", *paths)
+    return f"Committed {_git(root, 'rev-parse', '--short', 'HEAD').strip()} {message!r}"
+
+
+def close(root: Path, config: Config, name: str, when: str = "") -> ChangeReport:
+    """``archive`` and the commits around it, in one command; the rules are ``archive``'s.
+
+    With ``approvals: {implementation: off}``: check the closing rule, set ``implementation.md`` to
+    ``review`` when it is still in progress, commit the change's folder, archive, commit the archive.
+    With the gate on: refuse unless the human approved, then archive and commit. Only the change's
+    own paths are ever staged (its folder, the archive folder, the items it marked done), and
+    nothing here sets ``approved``.
+    """
+    if not is_git_repo(root):
+        raise ChangeError(
+            f"`change close` commits, and {root} is not the root of a git repository; "
+            "use `covener change archive` and commit by hand"
+        )
+    change = _open_change(load_repository(root, config), name)
+    notes: list[str] = []
+    if config.approvals["implementation"] == "off" and not change.approved:
+        in_progress = change.implementation == "in-progress"
+        # The rule as it will stand once the record is in review: nothing is written before it holds.
+        problems = (replace(change, implementation="review") if in_progress else change).closing_rule_problems()
+        if problems:
+            raise ChangeError(
+                f"change {name} cannot close without approval (approvals.implementation is off): " + "; ".join(problems)
+            )
+        dirty = _uncommitted(root, change)
+        outside = [path for path in dirty if path != change.path and not path.startswith(f"{change.path}/")]
+        if outside:
+            shown = ", ".join(outside[:5]) + (f" and {len(outside) - 5} more" if len(outside) > 5 else "")
+            raise ChangeError(
+                f"change {name} cannot close while work outside its folder is uncommitted: {shown}. "
+                "Commit the change's code first: `change close` stages only the change's own files."
+            )
+        if in_progress:
+            record = root / change.implementation_file
+            text = record.read_text(encoding="utf-8")
+            record.write_text(
+                re.sub(r"^status:.*$", "status: review", text, count=1, flags=re.MULTILINE), encoding="utf-8"
+            )
+        if in_progress or dirty:
+            notes.append(_commit(root, f"{name}: review", [change.path]))
+    report = archive(root, config, name, when)
+    report.action = "closed"
+    try:
+        notes.append(_commit(root, f"{name}: archive", report.touched))
+    except ChangeError as exc:
+        raise ChangeError(
+            f"change {name} is archived but the archive is not committed: {exc}. "
+            f"Commit these paths by hand: {', '.join(report.touched)}"
+        ) from exc
+    report.notes = [note for note in report.notes if note != COMMIT_THE_ARCHIVE] + notes
     return report

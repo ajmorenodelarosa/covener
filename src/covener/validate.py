@@ -415,8 +415,8 @@ def _check_changes(repo: Repository, report: Report) -> None:
             _gate_action(change, config, "tasks", report)
         elif state == "in_review" and not failing and config.approvals["implementation"] == "off":
             report.act(
-                f"Agents: close change {change.name} with `covener change archive {change.name}` "
-                "(the implementation gate is off), then commit the archive",
+                f"Agents: close change {change.name} with `covener change close {change.name}` "
+                "(the implementation gate is off): it archives and commits the archive",
                 *change.items,
             )
         elif state == "in_review" and not failing:

@@ -46,14 +46,14 @@ reviewer on a delegated gate, signed `approved-by: reviewer`.
 | 5 | Build | engineer | code and tests, tasks ticked as finished, the suite run once over the final state with its commands and exit codes in `implementation.md` | — |
 | 6 | Verify | qa and reviewer, in parallel, independent of each other | a `## QA` and a `## Review` entry, each with `Verdict: pass / pass with notes / fail` | — |
 | 7 | Hand over | engineer | `implementation.md` to `status: review`, one commit named after the change (code, tests and its three files) | the human approves `implementation.md`, unless `approvals: {implementation: off}` |
-| 8 | Close | anyone | `covener change archive <name>`, then commit the archive | the CLI refuses while a gate or a task is open |
+| 8 | Close | anyone | `covener change close <name>`: it archives and commits, staging only the change's own paths (or `change archive`, then commit the archive) | the CLI refuses while a gate or a task is open |
 
 **Gates.** Feedback is given in the conversation and incorporated in the file, never logged. At a
 delegated gate the engineer hands the file to the reviewer, who approves it in the front matter or
 says exactly what must change, and escalates to the human only when `skills/architecture/SKILL.md`
 is still the shipped template, after two rounds without agreement, or when the item itself
 contradicts another item or a cited source. With `approvals: {implementation: off}` no one approves
-the implementation: once the change is in review and committed, the engineer archives right away;
+the implementation: once the change is in review and committed, the engineer closes it right away;
 the CLI closes it only when every task is ticked, design and plan are approved, the latest QA and
 review verdicts pass and nothing anywhere is uncommitted, and it writes `approval: off` next to
 `status: review`, so the record never claims an approval that did not happen.

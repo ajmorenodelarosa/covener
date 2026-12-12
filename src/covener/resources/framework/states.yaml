@@ -45,3 +45,4 @@ change:                     # changes/<name>/: the unit of work. A folder, no st
       and a bug usually has none: one is written when the fix carries a real choice"
     - rework the human asks for is added as tasks under `## Rework` in tasks.md and reopens the change until they are ticked
     - "`covener change archive <name>` refuses unless implementation.md is approved (or closes by the rule above with the gate off) and every task is ticked, then marks the items done and moves the change to changes/archive/YYYY-MM-DD-<name>/"
+    - "`covener change close <name>` is that archive plus its commits, staging only the change's own paths: with the implementation gate off it first sets implementation.md to review when it is still in-progress and commits the change's folder; it never sets `approved`"
