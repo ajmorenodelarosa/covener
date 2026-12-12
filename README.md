@@ -462,7 +462,9 @@ record. Your verdict is the status of `implementation.md`, and git records who s
 commands and their exit codes. QA spends its time where nobody else looks: every criterion verified
 from outside, hostile input against what the diff touches, and a mode the engineer did not use — the
 production build rather than the dev server, another time zone, another browser. The reviewer reads
-and repeats neither. CI runs the suite again regardless. Three agents over the same suite is the
+and repeats neither: the items and the diff first and the record last, so `implementation.md` is a
+set of claims to refute rather than the frame it reviews within, and for each changed behaviour it
+names the smallest regression and the assertion that would fail on it. CI runs the suite again regardless. Three agents over the same suite is the
 same evidence three times, not independence, and what a diff does not touch is out of scope however
 routine the check is. QA samples equivalence classes rather than enumerating matrices — the worst
 time zone, one page per template, the newest build — and a verdict judges the change, not the

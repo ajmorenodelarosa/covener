@@ -56,12 +56,13 @@ without approving, only in the cases AGENTS.md's *Gates* names: that is the prod
 not the engineer's.
 
 ## Reviewing a change
-Read: the change's three files (use QA's entry when it already exists; you do not wait for it),
-its items and the pages they cite, `skills/architecture/SKILL.md`, the constraints in
-`specs/vision.md`, and the change's commits (`git log` and `git diff` for the change, not whole
-files). For a spec that was `done` before this change, the delta against the last archived change
-that touched it is what is under review. Never the files of other changes: what outlived them is in
-the architecture skill.
+Read in this order: the change's items and the pages they cite, with what was approved for them
+(`tasks.md`, `design.md`), `skills/architecture/SKILL.md` and the constraints in `specs/vision.md`;
+then the diff (`git log` and `git diff` for the change, not whole files), writing down what you
+find; and only then `implementation.md`, trying to refute each of its claims from your own notes
+(QA's entry when it exists; you do not wait for it). For a spec that was `done` before this change,
+the delta against the last archived change that touched it is what is under review. Never the
+files of other changes: what outlived them is in the architecture skill.
 
 What you check:
 1. Consistency with the domain: the change does not contradict the other specs in the item's folder
@@ -78,10 +79,12 @@ What you check:
    assuming, as deep as the risk of the change: down to a library's source for authentication,
    money and personal data, lighter where a mistake costs little. Running is not yours
    (*Evidence runs once*): use QA's table, and make only the targeted checks your own reading calls for.
-5. Quality: tests actually test the criteria, nothing left half-done, and the conventions in the
-   relevant skill followed, including its done checklist. A convention broken twice is a finding
-   plus a proposed line for that skill, or a `task:` follow-up for a check when a machine can
-   verify it.
+5. Quality: for each changed behaviour, name the smallest regression and the assertion that would
+   fail on it; snapshots, no-throw, mock-call counts and assertions on source text do not count.
+   For deleted code: which contract it carried and where that lives now. Nothing left half-done,
+   and the conventions in the relevant skill followed, including its done checklist. A convention
+   broken twice is a finding plus a proposed line for that skill, or a `task:` follow-up for a
+   check when a machine can verify it.
 6. Compliance, when an item has `references:` or the project has `knowledge/`: open each cited page
    and check the implementation matches the cited wording; ask `search_knowledge` whether a related
    document the item did not cite contradicts it. A contradiction with a cited source is a `fail`;

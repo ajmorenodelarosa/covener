@@ -64,6 +64,13 @@ Every field and section below is optional: a repository that uses none of them b
   finding) or `follow-up`, and a second round says `addressed` or `not addressed` per id and looks
   for new breakage only in the rework's diff. Prompts and the `implementation.md` template only:
   the CLI reads verdicts as before, and when a run stops is unchanged.
+- **The reviewer reads the diff before the record.** Its reading order is now the items and what
+  was approved for them, then the diff, taking its own notes, and only then `implementation.md`,
+  trying to refute each claim. Its check on tests is no longer "tests actually test the criteria":
+  for each changed behaviour it names the smallest regression and the assertion that would fail on
+  it — snapshots, no-throw, mock-call counts and assertions on source text do not count — and for
+  deleted code, which contract it carried and where that lives now. The text replaces what was
+  there; the prompt grows by three lines.
 
 ## [0.11.0] - 2026-10-05
 
