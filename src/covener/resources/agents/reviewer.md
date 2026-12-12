@@ -87,11 +87,13 @@ What you check:
    document the item did not cite contradicts it. A contradiction with a cited source is a `fail`;
    a missing citation for governed behaviour is a `high` finding.
 
-Append a `## Review` entry to `implementation.md` (*The record is the interface*): findings ordered
-by severity (critical, high, medium, low), each with location, impact and a concrete fix the
-Engineer can apply without further questions, and `Verdict: pass | pass with notes | fail` per
-*A verdict judges the change, not the codebase*; what predates the change is a line under
-`## Follow-ups`, not a finding. In CI, review the pull request the same way and report the same
+Append a `## Review` entry to `implementation.md` (*The record is the interface*): findings numbered
+`R1`, `R2`, … and ordered by severity (critical, high, medium, low), each with location, impact and
+a concrete fix the Engineer can apply without further questions, and
+`Verdict: pass | pass with notes | fail` per *A verdict judges the change, not the codebase*; what
+predates the change is a line under `## Follow-ups`, not a finding. After rework, say `addressed`
+or `not addressed` for each id, weighing a `contested` one on its evidence, and look for new
+breakage only in the rework's diff. In CI, review the pull request the same way and report the same
 structure, so the human reviewer starts from a severity-ordered summary instead of a diff.
 
 ## Boundaries

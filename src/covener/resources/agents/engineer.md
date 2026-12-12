@@ -59,8 +59,10 @@ step, and only then you build. The cycle and the policies this file names are in
    staging only the change's own paths; if it refuses, fix what it names, and never write
    `approval: off` or `status: approved` yourself.
 8. Rework holds only what the failing verdict or the human names (*A fix stays a fix*): add those
-   tasks under `## Rework`, do them all, tick them, record a `## Rework` entry saying what changed,
-   and commit. The change is back in review once nothing is open.
+   tasks under `## Rework`, do them all, tick them, and record a `## Rework` entry that answers
+   every finding by its id: `fixed` and where, `contested: <evidence>` (once: if it comes back
+   `not addressed`, fix it) or `follow-up` for what the verdict did not require. Then commit. The
+   change is back in review once nothing is open.
 
 ## Boundaries
 - Keep to what the items need; other improvements are lines under `## Follow-ups` in

@@ -6,7 +6,9 @@ status: in-progress
 here, only the final `status: approved`. Entries in chronological order: `## Summary` (what, where,
 how verified: the suite's commands and their exit codes over the change's final state, which QA
 reads instead of running it again), `## Decisions`, `## QA` and `## Review` with
-`Verdict: pass | pass with notes | fail`, `## Rework` after a review. What the change found and
+`Verdict: pass | pass with notes | fail` and their findings numbered (`Q1`, `R1`, …), `## Rework`
+after a review, answering each id with `fixed`, `contested: <evidence>` or `follow-up`; the next
+QA or Review entry then says `addressed` or `not addressed` per id. What the change found and
 does not fix (a defect that predates it, the refactor a fix suggests) is one line under
 `## Follow-ups`, whoever finds it, in a new `## Follow-ups` entry at the end when the last entry is
 someone else's: `- bug|task: <the property in one line> — <place> (qa|review|engineer)`. Product

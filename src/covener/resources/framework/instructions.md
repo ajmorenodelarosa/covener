@@ -102,16 +102,20 @@ lists artefacts to look at widens the work instead of aiming it.
 
 **The record is the interface.** Entries in `implementation.md` are short and useful, never chat
 logs; no secrets anywhere, refer to their location. QA and the reviewer may be writing at the same
-time: reread the file right before writing and append at the end, never rewrite it. What the
-change found and does not fix is one line under `## Follow-ups`,
-`- bug|task: <the property in one line> — <place> (qa|review|engineer)`, which Product closes by
-appending `-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`; `status` lists the open ones,
-archived changes included, and they never block an archive. A decision becomes one line under
-Decisions in `skills/architecture/SKILL.md`, in that same change, only when it is hard to reverse,
-would surprise someone without the context and came out of a real alternative; one that changes an
-earlier decision replaces it in place, and git keeps the old one. A convention broken twice becomes
-a proposed line in the relevant skill, or, when a machine can check it, a `task:` follow-up for the
-check and no line. Skills are how this project's conventions and its architecture accumulate.
+time: reread the file right before writing and append at the end, never rewrite it. Findings carry
+ids, `Q1`, `Q2` for QA and `R1`, `R2` for the reviewer, never reused; a `## Rework` entry answers
+each one with `fixed`, `contested: <evidence>` (once per finding) or `follow-up` (only for what the
+verdict did not require), and the next round says `addressed` or `not addressed` per id and looks
+for new breakage only in the rework's diff. What the change found and does not fix is one line
+under `## Follow-ups`, `- bug|task: <the property in one line> — <place> (qa|review|engineer)`,
+which Product closes by appending `-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`;
+`status` lists the open ones, archived changes included, and they never block an archive. A
+decision becomes one line under Decisions in `skills/architecture/SKILL.md`, in that same change,
+only when it is hard to reverse, would surprise someone without the context and came out of a real
+alternative; one that changes an earlier decision replaces it in place, and git keeps the old one.
+A convention broken twice becomes a proposed line in the relevant skill, or, when a machine can
+check it, a `task:` follow-up for the check and no line. Skills are how this project's conventions
+and its architecture accumulate.
 
 ### Rules
 

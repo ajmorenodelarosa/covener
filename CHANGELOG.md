@@ -58,6 +58,13 @@ Every field and section below is optional: a repository that uses none of them b
   does not count, since the other checkout is only behind. Outside git, or with a single
   checkout, nothing changes.
 
+### Changed
+- **Findings with ids, answered one by one.** QA and Review entries number their findings (`Q1`,
+  `R1`, …). A `## Rework` entry answers each id with `fixed`, `contested: <evidence>` (once per
+  finding) or `follow-up`, and a second round says `addressed` or `not addressed` per id and looks
+  for new breakage only in the rework's diff. Prompts and the `implementation.md` template only:
+  the CLI reads verdicts as before, and when a run stops is unchanged.
+
 ## [0.11.0] - 2026-10-05
 
 Five releases patched the prompts sentence by sentence, and each incident kept finding the same

@@ -293,7 +293,7 @@ Verdict: pass
 
 ## Review
 Verdict: pass with notes
-- high: compliance/retention.py:88 lets the support role read retained records; restrict to compliance.
+- R1 high: compliance/retention.py:88 lets the support role read retained records; restrict to compliance.
 
 ## Follow-ups
 - bug: the nightly export still includes closed accounts — exports/nightly.py:40 (review)
@@ -303,6 +303,12 @@ The state of a change is derived from the three files and never stored: not star
 design, awaiting tasks, in progress, in review, approved. The rework task above is why this change is
 in progress rather than in review; once it is ticked (the engineer also records a `## Rework` entry),
 it is in review again, and your `status: approved` is what `change archive` checks.
+
+Findings are answered one by one. QA numbers its findings `Q1`, `Q2`, … and the reviewer `R1`,
+`R2`, …; the `## Rework` entry answers each id with `fixed`, `contested: <evidence>` (once per
+finding) or `follow-up`, and the second round says `addressed` or `not addressed` per id and looks
+for new breakage only in the rework's diff, so a second round is a check of the answers, not a
+second review.
 
 ## `covener status`
 
