@@ -64,8 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     archive.add_argument("name")
     close = change_sub.add_parser(
         "close",
-        help="archive the change and commit it, staging only its own paths (sets review first when the "
-        "implementation gate is off)",
+        help="archive the change and commit the archive, staging only its own paths",
     )
     close.add_argument("name")
 

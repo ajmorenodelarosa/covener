@@ -4,7 +4,7 @@ Deterministic file operations with the rules enforced, not merely reported:
 ``start`` refuses an item that is not ready, is blocked or is already in an open change, here or in
 another worktree of the repository, and ``archive``
 refuses a change whose ``implementation.md`` you did not set to ``approved``, or with an open task.
-``close`` is ``archive`` plus the commits done by hand around it, staging the change's own paths only.
+``close`` is ``archive`` plus the commit done by hand after it, staging the change's own paths only.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -20,7 +20,6 @@ from .config import Config
 from .init import read_resource
 from .repo import (
     ARCHIVE_DIR,
-    ARCHIVED_NAME_RE,
     IMPLEMENTATION_FILE,
     TASKS_FILE,
     Change,
@@ -29,7 +28,7 @@ from .repo import (
     is_git_repo,
     load_repository,
 )
-from .worktrees import checkouts
+from .worktrees import archived_here, checkouts
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 RESERVED_CHANGE_NAMES: frozenset[str] = frozenset({ARCHIVE_DIR, "template"})
@@ -101,15 +100,16 @@ def start(
         if reasons:
             raise ChangeError(f"{kind} {item_id} is blocked and no change takes it yet: {'; '.join(reasons)}")
     # Another worktree of this repository may hold the item in a change this checkout cannot see yet.
-    # A change already archived here is that checkout being behind, not the item being taken.
-    archived_here = {m.group("name") for c in repo.changes if c.archived and (m := ARCHIVED_NAME_RE.match(c.name))}
     for checkout in checkouts(root, config):
         for other in [] if checkout.current else checkout.changes:
-            taken = next((key for key in wanted if key in other.items), None)
-            if taken is not None and other.name not in archived_here:
+            taken = next(
+                (key for key in wanted if key in other.items and not archived_here(repo.changes, other, key)), None
+            )
+            if taken is not None:
                 raise ChangeError(
                     f"{taken[0]} {taken[1]} is already in the open change {other.name!r} in another worktree: "
-                    f"{checkout.root} [{checkout.branch or 'detached'}]"
+                    f"{checkout.root} [{checkout.branch or 'detached'}]; archive or remove that change there "
+                    "to release it"
                 )
 
     report = ChangeReport(action="started", name=name)
@@ -264,53 +264,34 @@ def _commit(root: Path, message: str, paths: list[str]) -> str:
 
 
 def close(root: Path, config: Config, name: str, when: str = "") -> ChangeReport:
-    """``archive`` and the commits around it, in one command; the rules are ``archive``'s.
+    """``archive`` and one commit of the paths it touched; the rules are ``archive``'s.
 
-    With ``approvals: {implementation: off}``: check the closing rule, set ``implementation.md`` to
-    ``review`` when it is still in progress, commit the change's folder, archive, commit the archive.
-    With the gate on: refuse unless the human approved, then archive and commit. Only the change's
-    own paths are ever staged (its folder, the archive folder, the items it marked done), and
-    nothing here sets ``approved``.
+    Only the change's own paths are staged (its folder, the archive folder, the items it marks done),
+    and an item file with edits of its own is refused first: the commit would carry them along.
     """
     if not is_git_repo(root):
         raise ChangeError(
             f"`change close` commits, and {root} is not the root of a git repository; "
             "use `covener change archive` and commit by hand"
         )
-    change = _open_change(load_repository(root, config), name)
-    notes: list[str] = []
-    if config.approvals["implementation"] == "off" and not change.approved:
-        in_progress = change.implementation == "in-progress"
-        # The rule as it will stand once the record is in review: nothing is written before it holds.
-        problems = (replace(change, implementation="review") if in_progress else change).closing_rule_problems()
-        if problems:
-            raise ChangeError(
-                f"change {name} cannot close without approval (approvals.implementation is off): " + "; ".join(problems)
-            )
-        dirty = _uncommitted(root, change)
-        outside = [path for path in dirty if path != change.path and not path.startswith(f"{change.path}/")]
-        if outside:
-            shown = ", ".join(outside[:5]) + (f" and {len(outside) - 5} more" if len(outside) > 5 else "")
-            raise ChangeError(
-                f"change {name} cannot close while work outside its folder is uncommitted: {shown}. "
-                "Commit the change's code first: `change close` stages only the change's own files."
-            )
-        if in_progress:
-            record = root / change.implementation_file
-            text = record.read_text(encoding="utf-8")
-            record.write_text(
-                re.sub(r"^status:.*$", "status: review", text, count=1, flags=re.MULTILINE), encoding="utf-8"
-            )
-        if in_progress or dirty:
-            notes.append(_commit(root, f"{name}: review", [change.path]))
+    repo = load_repository(root, config)
+    change = _open_change(repo, name)
+    marked = [item.path for key in change.items if (item := repo.item_by_key.get(key)) and item.status != "done"]
+    edited = _git(root, "status", "--porcelain", "--untracked-files=all", "--", *marked).splitlines() if marked else []
+    if edited:
+        raise ChangeError(
+            f"change {name} cannot close while an item file it marks done differs from HEAD: "
+            f"{', '.join(line[3:] for line in edited)}. Commit or revert that edit first: the archive commit "
+            "would carry it along."
+        )
     report = archive(root, config, name, when)
     report.action = "closed"
     try:
-        notes.append(_commit(root, f"{name}: archive", report.touched))
+        committed = _commit(root, f"{name}: archive", report.touched)
     except ChangeError as exc:
         raise ChangeError(
             f"change {name} is archived but the archive is not committed: {exc}. "
             f"Commit these paths by hand: {', '.join(report.touched)}"
         ) from exc
-    report.notes = [note for note in report.notes if note != COMMIT_THE_ARCHIVE] + notes
+    report.notes = [note for note in report.notes if note != COMMIT_THE_ARCHIVE] + [committed]
     return report

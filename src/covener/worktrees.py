@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import Config
-from .repo import Change, load_changes
+from .repo import ARCHIVED_NAME_RE, Change, ItemKey, load_changes
 
 
 @dataclass
@@ -57,3 +57,14 @@ def last_changed(checkout: Checkout, change: Change) -> float:
     """When a file of the change was last written in that checkout, as a timestamp."""
     folder = checkout.root / change.path
     return max((path.stat().st_mtime for path in folder.rglob("*") if path.is_file()), default=folder.stat().st_mtime)
+
+
+def archived_here(here: list[Change], other: Change, key: ItemKey) -> bool:
+    """This checkout archived a change of that name holding the item: the other checkout is only behind."""
+    return any(
+        change.archived
+        and key in change.items
+        and (m := ARCHIVED_NAME_RE.match(change.name)) is not None
+        and m["name"] == other.name
+        for change in here
+    )

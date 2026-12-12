@@ -2,78 +2,81 @@
 
 ## [Unreleased]
 
-Every field and section below is optional: a repository that uses none of them behaves as it did.
+Every new field and section is optional, and the `--json` additions (`blocked`, `follow_ups`,
+`governance.open_follow_ups`, `size`, `worktrees`) are additive. Three defaults do change; they are
+listed first under Changed.
 
 ### Added
 - **Follow-ups the CLI reads.** What a change finds and does not fix is one line under
   `## Follow-ups` in its `implementation.md`:
   `- bug|task: <the property in one line> — <place> (qa|review|engineer)`. The Product agent closes
   a line by appending `-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`. `covener status`
-  counts the open lines under Governance, archived changes included, lists each under Next for
-  Product (`follow_ups` and `governance.open_follow_ups` in `--json` and in the MCP tool), and
-  warns `change.follow-up-unreadable` about a line in an open change that does not have the format.
-  Open lines never block an archive. The prompts send pre-existing defects, the refactor a fix
-  suggests and other improvements there, where they used to go to an agent's recap, and Product's
-  prompt says how to close them.
+  counts the open lines under Governance, archived changes included, and lists each under Next for
+  Product (`follow_ups` and `governance.open_follow_ups` in `--json` and in the MCP tool). A line
+  closed on a bug or task that does not exist is a warning, `change.follow-up-unknown-target`.
+  Open lines never block an archive. Pre-existing defects, the refactor a fix suggests and other
+  improvements go there, where they used to go to an agent's recap.
 - **Blocked and sized items.** Optional front matter on specs, bugs and tasks:
   `blocked-by: [task x, spec a/b, bug y]` (items of this repository), `waits-on: "<external cause>"`
   and `size: small | medium | large`. An item is blocked until everything in its `blocked-by` is
-  done and it has no `waits-on`. `status` lists the blocked items apart from the backlog a change
-  may take, each with its reason (`blocked` in `--json` and in the MCP tool; backlog entries gain
-  `size`), and `change start` refuses a blocked item and says why. A `blocked-by` that names no
-  item of the repository (`<kind>.unknown-blocker`) or closes a loop (`<kind>.blocked-by-cycle`)
-  is an error, checked on items that are not done; an unknown `size` is a warning. The planner
-  takes the first ready item — "never skip" now means never skip a ready one — and may put one
-  large item, up to three medium or up to six small items of one domain in one change; an item
-  with no size goes alone. Item references may be written `task x` as well as `task: x`, in a
-  change's `items:` too.
+  done and it has no `waits-on` (an empty or false one counts as none). `status` lists the blocked
+  items apart from the backlog a change may take, each with its reason (`blocked` in `--json` and
+  in the MCP tool; backlog entries gain `size`), and `change start` refuses a blocked item and says
+  why. A `blocked-by` that names no item of the repository (`<kind>.unknown-blocker`) or closes a
+  loop (`<kind>.blocked-by-cycle`) is an error, checked on items that are not done; an unknown
+  `size` is a warning. The planner takes the first ready item — "never skip" now means never skip
+  a ready one — and may batch items of one domain when their sizes allow. Item references may be
+  written `task x` as well as `task: x`, in a change's `items:` too.
 - **A bar for decisions.** A decision is recorded under Decisions in the architecture skill only
   when it is hard to reverse, would surprise someone without the context, and came out of a real
   alternative; one that changes an earlier decision replaces it in place, and git keeps the old
-  one. In AGENTS.md's *The record is the interface*, the engineer's and the reviewer's prompts and
-  the architecture skill template (a skill you already filled in is yours and is not touched). A
-  convention broken twice, when a machine can check it, is proposed as a `task:` follow-up for the
-  check instead of another skill line.
-- **`skill.too-long`.** `status` warns when a `SKILL.md`, or a Markdown file beside it in the
-  skill's folder, is over a byte budget: 30,000 by default, `skills: {max-bytes: N}` in
-  `.covener/config.yaml` to change it, `0` to turn it off. The default is about 7,500 tokens read
-  on every use, well above the 5,000 the Agent Skills guidance suggests for a `SKILL.md`, and the
-  size past which a harness's shell tool may return only the first part of a file with no error:
-  it marks a file that is too long, not one that is merely full.
-- **`covener change close <name>`.** `archive` plus the commits made by hand around it, under the
-  same rules. With the implementation gate on it refuses unless the human approved, then archives
-  and commits `<name>: archive`. With `approvals: {implementation: off}` it checks the closing
-  rule, sets `implementation.md` to `status: review` when it is still `in-progress`, commits the
-  change's folder as `<name>: review`, archives, and commits the archive. It stages only the
-  change's own paths (its folder, the archive folder and the item files it marked done) and never
-  everything; with the gate off, uncommitted work outside the change's folder is refused before
-  anything is written. It never sets `approved`. `change archive` is unchanged; `status` now names
-  `change close` as the next step for a change that passed with the gate off.
+  one. Stated in AGENTS.md's *The record is the interface* and in the architecture skill template
+  (a skill you already filled in is yours and is not touched). A convention broken twice, when a
+  machine can check it, is proposed as a `task:` follow-up for the check instead of another skill
+  line.
+- **`skill.too-long`.** `status` warns about every Markdown file of a skill, `SKILL.md` and its
+  reference files alike, that is over a byte budget: 30,000 by default,
+  `skills: {max-bytes: N}` in `.covener/config.yaml` to change it, `0` to turn it off. A long
+  `SKILL.md` is told to move detail into `reference/`, a long reference file to split. The default
+  is about 7,500 tokens read on every use, well above the 5,000 the Agent Skills guidance suggests
+  for a `SKILL.md`, and the size past which a harness's shell tool may return only the first part
+  of a file with no error: it marks a file that is too long, not one that is merely full.
+- **`covener change close <name>`.** `archive` plus the commit made by hand after it, under the
+  same rules: it requires what `archive` requires (the human's approval, or with
+  `approvals: {implementation: off}` the record in `review` and the closing rule), archives, and
+  commits `<name>: archive`. It stages only the change's own paths (its folder, the archive folder
+  and the item files it marks done) and never everything; an item file with uncommitted edits is
+  refused before anything is written, since the commit would carry them. It never sets `approved`.
+  `change archive` is unchanged; `status` now names `change close` as the next step for a change
+  that passed with the gate off.
 - **Changes visible across worktrees.** `covener status --worktrees` reads `git worktree list` and
   adds a Worktrees section: each checkout with its branch, its open changes, their state and how
   long ago the newest file of each changed, and, when the same change is open in two checkouts,
-  which ones (`worktrees` in `--json`; a `worktrees` argument on the MCP `status` tool).
-  `change start` also refuses an item that an open change in another worktree of the same
-  repository already holds, and names the checkout; a change this checkout has already archived
-  does not count, since the other checkout is only behind. Outside git, or with a single
-  checkout, nothing changes.
+  which ones (`worktrees` in `--json`; a `worktrees` argument on the MCP `status` tool). A change
+  this checkout already archived, with the same name and the same items, is not listed: the other
+  checkout is only behind. Outside git, or with a single checkout, nothing changes.
 
 ### Changed
-- **Findings with ids, answered one by one.** QA and Review entries number their findings (`Q1`,
-  `R1`, …). A `## Rework` entry answers each id with `fixed`, `contested: <evidence>` (once per
-  finding) or `follow-up`, and a second round says `addressed` or `not addressed` per id and looks
-  for new breakage only in the rework's diff. Prompts and the `implementation.md` template only:
-  the CLI reads verdicts as before, and when a run stops is unchanged.
+- **Three defaults.** `status` warns `skill.too-long` about skill files over 30,000 bytes;
+  `change start` refuses an item that an open change in another worktree of the repository holds,
+  names the checkout and says to archive or remove that change there to release it (unless this
+  checkout archived a change of that name holding the item); and a list line under a free-form
+  `## Follow-ups` heading in an open change that is not `- bug: ...` or `- task: ...` gets a
+  warning, `change.follow-up-unreadable`.
+- **Findings with ids.** QA and Review entries number their findings and a `## Rework` entry
+  answers each id (the `implementation.md` template); a second round looks for new breakage only
+  in the rework's diff (AGENTS.md). The CLI reads verdicts as before.
 - **The reviewer reads the diff before the record.** Its reading order is now the items and what
   was approved for them, then the diff, taking its own notes, and only then `implementation.md`,
   trying to refute each claim. Its check on tests is no longer "tests actually test the criteria":
   for each changed behaviour it names the smallest regression and the assertion that would fail on
   it — snapshots, no-throw, mock-call counts and assertions on source text do not count — and for
-  deleted code, which contract it carried and where that lives now. The text replaces what was
-  there; the prompt grows by three lines.
+  deleted code, which contract it carried and where that lives now.
 - **Open questions carry their recommended answer.** In the spec template and in Product's prompt:
   each open question of a spec comes with the answer Product recommends, so approving the spec
   accepts it instead of leaving the question open in an approved file.
+- The prompts and the AGENTS.md block stay within a few lines of their 0.11.0 size: each new rule
+  is stated once, in AGENTS.md or the template that carries it, and the prompts point to it.
 
 ### Upgrading
 ```bash

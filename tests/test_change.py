@@ -209,6 +209,18 @@ def test_close_archives_and_commits_only_the_changes_own_paths(repo: Path, capsy
     assert main(["-C", str(repo), "change", "close", "fix-rounding"]) == 2
     assert "not 'approved'" in capsys.readouterr().err and git_out("log", "--format=%s") == ["base"]
     change(repo, "fix-rounding", items=["bug: rounding"], implementation="approved", entries=passing)
+    # An item file it marks done is committed whole, so an edit of someone else's there is refused first.
+    bug(repo, "rounding", priority="low")
+    with pytest.raises(
+        change_module.ChangeError, match=r"item file it marks done differs from HEAD: bugs/rounding\.md"
+    ):
+        change_module.close(repo, cfg(repo), "fix-rounding", when="2026-09-28")
+    _git(repo, "checkout", "--", "bugs/rounding.md")
+    (repo / "changes" / "archive" / "2026-09-28-fix-rounding").mkdir(parents=True)  # archived today already
+    with pytest.raises(change_module.ChangeError, match="2026-09-28-fix-rounding already exists"):
+        change_module.close(repo, cfg(repo), "fix-rounding", when="2026-09-28")
+    (repo / "changes" / "archive" / "2026-09-28-fix-rounding").rmdir()
+    assert git_out("log", "--format=%s") == ["base"]
     write(repo, "app.py", "print('someone else is working here')\n")
     _git(repo, "add", "app.py")  # even staged, it is not this change's
     write(repo, "notes.txt", "untracked and unrelated\n")
@@ -223,34 +235,20 @@ def test_close_archives_and_commits_only_the_changes_own_paths(repo: Path, capsy
     ]
     assert git_out("status", "--porcelain") == ["M  app.py", "?? notes.txt"]  # left as they were, not committed
 
-    # The gate off: the closing rule first, and nothing is written while it does not hold.
+    # The gate off: archive's closing rule, the record already in review and committed, then one commit.
     closing = cfg(repo)
     closing.approvals["implementation"] = "off"
     write(repo, ".covener/config.yaml", closing.render())
     items = ["spec: privacy/account-closure"]
-
-    def build(entries: str) -> None:
-        change(repo, "account-closure", items=items, design="approved", implementation="in-progress", entries=entries)
-
-    record = repo / "changes" / "account-closure" / "implementation.md"
-    build(passing.replace("## Review\nVerdict: pass", "## Review\nVerdict: fail"))
-    with pytest.raises(change_module.ChangeError, match="latest review verdict is 'fail'"):
+    change(repo, "account-closure", items=items, design="approved", implementation="in-progress", entries=passing)
+    _git(repo, "commit", "-qam", "account-closure")
+    with pytest.raises(change_module.ChangeError, match="implementation.md is 'in-progress', not 'review'"):
         change_module.close(repo, cfg(repo), "account-closure")
-    build(passing)
-    with pytest.raises(change_module.ChangeError, match=r"outside its folder is uncommitted: .*app\.py"):
-        change_module.close(repo, cfg(repo), "account-closure")
-    assert record.read_text(encoding="utf-8").startswith("---\nstatus: in-progress\n")
-    _git(repo, "commit", "-qam", "account-closure")  # the engineer commits the code; the record is close's
-    # Then: the record to review, committed; the archive, committed; and no approval anywhere.
+    change(repo, "account-closure", items=items, design="approved", implementation="review", entries=passing)
+    _git(repo, "add", "changes")
+    _git(repo, "commit", "-qm", "account-closure: review")  # the engineer's step
     change_module.close(repo, cfg(repo), "account-closure", when="2026-09-28")
-    assert git_out("log", "--format=%s", "-3") == [
-        "account-closure: archive",
-        "account-closure: review",
-        "account-closure",
-    ]
-    assert git_out("show", "--name-only", "--format=", "HEAD~1") == [
-        f"changes/account-closure/{name}" for name in ("design.md", "implementation.md", "tasks.md")
-    ]
+    assert git_out("log", "--format=%s", "-2") == ["account-closure: archive", "account-closure: review"]
     archived = repo / "changes" / "archive" / "2026-09-28-account-closure" / "implementation.md"
     assert archived.read_text(encoding="utf-8").startswith("---\nstatus: review\napproval: off\n")
     assert "status: done" in (repo / "specs" / "privacy" / "account-closure.md").read_text(encoding="utf-8")
@@ -298,9 +296,14 @@ def test_a_change_open_in_another_worktree_is_seen_from_this_one(
     assert "    fix-rounding: not started, changed 3 h ago" in text
     assert f"    refund-flow: not started, changed just now; also open in {there['path']}" in text
 
-    # A checkout that is merely behind does not hold the item: this one already archived that change.
+    # A checkout that is merely behind does not hold the item: this one archived that change with it.
     shutil.rmtree(repo / "changes" / "refund-flow")
+    change(repo, "2026-09-01-fix-rounding", items=["spec: billing/refunds"], implementation="approved", archived=True)
+    with pytest.raises(change_module.ChangeError, match="archive or remove that change there"):
+        change_module.start(repo, cfg(repo), "fix-rounding-too", bugs=["rounding"])  # same name, other item
     change(repo, "2026-09-01-refund-flow", items=["spec: billing/refunds"], implementation="approved", archived=True)
+    there = compute(repo, cfg(repo), worktrees=True)[2].worktrees[1]
+    assert [c["name"] for c in there["changes"]] == ["fix-rounding"]  # refund-flow is archived here
     change_module.start(repo, cfg(repo), "refunds-again", specs=["billing/refunds"])
 
 

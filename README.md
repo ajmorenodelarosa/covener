@@ -162,14 +162,11 @@ or tasks are still a draft, and one with an open task; once everything is approv
 is ticked, it sets the items to `done` and moves the folder to `changes/archive/<date>-<name>/`.
 The rule is executed, not merely reported.
 
-`close` is `archive` plus the commits you would make by hand around it, under the same rules. With
-your approval in `implementation.md` it archives and commits the archive as `<name>: archive`. With
-the implementation gate off it checks the closing rule, sets `implementation.md` to `review` if it
-is still `in-progress`, commits the change's folder as `<name>: review`, archives and commits the
-archive. It stages only the change's own paths (its folder, the archive folder and the item files
-it marked done), never everything: other work in the tree stays as it was, and with the gate off
-uncommitted work outside the change's folder is a refusal, not something `close` commits for you.
-It never sets `approved`.
+`close` is `archive` plus the commit you would make by hand after it, under the same rules, and
+commits the archive as `<name>: archive`. It stages only the change's own paths (its folder, the
+archive folder and the item files it marks done), never everything: other work in the tree stays as
+it was. An item file with uncommitted edits is refused before anything is written, since the commit
+would carry them along. It never sets `approved`.
 
 **Three gates, one mechanism.** Design before tasks, tasks before code, and you approve each in the
 file itself, the way you approve a spec.
@@ -304,11 +301,8 @@ design, awaiting tasks, in progress, in review, approved. The rework task above 
 in progress rather than in review; once it is ticked (the engineer also records a `## Rework` entry),
 it is in review again, and your `status: approved` is what `change archive` checks.
 
-Findings are answered one by one. QA numbers its findings `Q1`, `Q2`, … and the reviewer `R1`,
-`R2`, …; the `## Rework` entry answers each id with `fixed`, `contested: <evidence>` (once per
-finding) or `follow-up`, and the second round says `addressed` or `not addressed` per id and looks
-for new breakage only in the rework's diff, so a second round is a check of the answers, not a
-second review.
+Findings are numbered, and the `## Rework` entry answers each id; a second round looks for new
+breakage only in the rework's diff, so it is a check of the answers, not a second review.
 
 ## `covener status`
 
@@ -380,8 +374,9 @@ Worktrees
 ```
 
 The age is that of the newest file in the change's folder in that checkout. `change start` reads
-the same list and refuses an item that an open change in another worktree already holds, unless
-this checkout has that change in its archive: then the other one is only behind.
+the same list and refuses an item that an open change in another worktree already holds, and says
+to archive or remove that change there to release it. A change this checkout already archived with
+the same name and the same item is not listed and does not count: the other checkout is only behind.
 
 **Blocked and sized items.** Three optional lines in the front matter of a spec, a bug or a task:
 
@@ -404,16 +399,17 @@ Backlog
 ```
 
 A `blocked-by` that names no item of the repository, or that closes a loop, is an error: no work
-can ever unblock it. `size` is for the planner, which may put one large item, up to three medium or
-up to six small items of one domain in one change; an item with no size goes alone.
+can ever unblock it. An empty or false `waits-on` waits on nothing. `size` is for the planner, which
+may batch items of one domain in one change when their sizes allow.
 
 **Follow-ups.** What a change finds and does not fix, a defect that predates it or the refactor a
 fix suggests, is one line under `## Follow-ups` in its `implementation.md`:
 `- bug|task: <the property in one line> — <place> (qa|review|engineer)`. `status` counts the open
 lines under Governance, archived changes included, and lists each one under Next for the Product
 agent, who registers the bug or the task, or drops it, and closes the line by appending
-`-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`. An open line never blocks an archive; it
-only stops a finding from ending with the session that made it.
+`-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`; a line closed on an item that does not
+exist is a warning. An open line never blocks an archive; it only stops a finding from ending with
+the session that made it.
 
 Errors are the rules that protect your authority and the repository's consistency: an item `done`
 or a change archived without your approval of its implementation; tasks approved over a draft
@@ -641,8 +637,8 @@ is broken twice, the finding comes with one proposed line for the skill, or, whe
 check the rule, with a task for that check instead. That is how a project's conventions accumulate
 instead of being re-explained every session.
 
-Accumulating has a cost: a skill is read whole, every time. `status` warns `skill.too-long` when a
-`SKILL.md`, or a Markdown file beside it, passes 30,000 bytes. That is about 7,500 tokens, well
+Accumulating has a cost: a skill is read whole, every time. `status` warns `skill.too-long` when
+any Markdown file of a skill, `SKILL.md` or a reference file, passes 30,000 bytes. That is about 7,500 tokens, well
 above the 5,000 the Agent Skills guidance suggests for a `SKILL.md`, and the size past which a
 harness's shell tool may hand an agent only the first part of a file without saying so. Set your
 own budget, or `0` for none:
@@ -697,8 +693,7 @@ change, what an architect would carry in their head lives in `skills/architectur
 the reviewer judges every design against it, at the gate when you delegate it and at the end always.
 
 The planner answers one question: what is the most important thing now. It takes the first item
-that is not blocked, and may batch small items of one domain into one change when they say their
-`size`. Ask it when you want a recommendation with reasons before you start a change, and skip it
+that is not blocked, and may batch items of one domain into one change when their `size` allows. Ask it when you want a recommendation with reasons before you start a change, and skip it
 when you already know; with the
 first two gates delegated it can also run the backlog unattended, item by item, until an
 implementation waits for you. Turn it off (`planner: off`) and nothing else changes.

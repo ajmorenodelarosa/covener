@@ -156,7 +156,7 @@ def test_a_blocked_item_waits_apart_and_says_why(populated: Path) -> None:
     ):
         assert line in text, line
     # Nothing left in blocked-by that is not done, and no waits-on: the item is ready again.
-    task(populated, "upgrade-deps", **{"blocked-by": "[spec: aml/audit-trail]"})
+    task(populated, "upgrade-deps", **{"blocked-by": "[spec: aml/audit-trail]", "waits-on": "[]"})  # empty: nothing
     bug(populated, "wrong-currency", **{"waits-on": "a decision on currencies"})
     _, report, snapshot = compute(populated, config.load(populated))
     assert [e["id"] for e in snapshot.backlog] == ["upgrade-deps"]
@@ -220,8 +220,11 @@ def test_follow_ups_wait_for_product_until_their_line_is_closed(populated: Path)
     path = populated / archived
     text = path.read_text(encoding="utf-8").replace("(qa)\n", "(qa) -> bugs/refund-rounding\n")
     path.write_text(text.replace("-> dropped\n", "→ dropped: the v1 client is already gone\n"), encoding="utf-8")
-    _, _, snapshot = compute(populated, config.load(populated))
+    _, report, snapshot = compute(populated, config.load(populated))
     assert snapshot.follow_ups == [] and "Open follow-ups" not in render_text(snapshot)
+    # A line closed on an item that does not exist is said: nothing would ever pick it up.
+    unknown = [i.message for i in report.warnings if i.code == "change.follow-up-unknown-target"]
+    assert unknown == ["a follow-up is closed with -> bugs/refund-rounding, which does not exist"]
 
 
 def test_a_domain_view_shows_only_that_domains_work(populated: Path) -> None:

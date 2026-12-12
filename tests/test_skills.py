@@ -87,10 +87,12 @@ def test_status_flags_the_template_and_the_broken_skills(repo: Path) -> None:
     assert {"skill.name-mismatch", "skill.incomplete", "skill.no-file", "skill.invalid-name"} <= codes
     # A skill file past the byte budget is one an agent may read only in part: a warning, with a budget you set.
     assert "skill.too-long" not in codes
-    write(repo, "skills/architecture/reference/decisions.md", "- a decision\n" * 2500)  # 32,500 bytes
+    # Bytes, not text: written as text on Windows, every line would gain a carriage return.
+    (repo / "skills/architecture/reference").mkdir(parents=True, exist_ok=True)
+    (repo / "skills/architecture/reference/decisions.md").write_bytes(b"- a decision\n" * 2500)
     long = [issue for issue in compute(repo, config.load(repo))[1].warnings if issue.code == "skill.too-long"]
     assert [issue.path for issue in long] == ["skills/architecture/reference/decisions.md"]
-    assert "32,500 bytes, over the budget of 30,000" in long[0].message
+    assert "32,500 bytes, over the budget of 30,000" in long[0].message and "split the file" in long[0].message
     budget = config.Config()
     for limit, flagged in ((40_000, set()), (0, set()), (100, {"skills/architecture/reference/decisions.md"})):
         budget.skill_bytes = limit

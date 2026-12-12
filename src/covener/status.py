@@ -11,10 +11,10 @@ from typing import Any
 
 from . import states
 from .config import Config
-from .repo import ItemKey, Repository, load_repository
+from .repo import ItemKey, Repository, load_changes, load_repository
 from .validate import PLACEHOLDER_MARKERS as PLACEHOLDERS
 from .validate import Report, validate
-from .worktrees import checkouts, last_changed
+from .worktrees import archived_here, checkouts, last_changed
 
 
 @dataclass
@@ -198,6 +198,12 @@ def build_snapshot(repo: Repository, report: Report, domain: str | None = None) 
 def worktree_view(root: Path, config: Config) -> list[dict[str, Any]]:
     """The open changes of every checkout of this repository, and where the same one is open twice."""
     found = checkouts(root, config)
+    here = load_changes(root, config, [])
+    for checkout in found:  # a change this checkout already archived is the other one being behind
+        if not checkout.current:
+            checkout.changes = [
+                c for c in checkout.changes if not (c.items and all(archived_here(here, c, key) for key in c.items))
+            ]
     return [
         {
             "path": str(checkout.root),

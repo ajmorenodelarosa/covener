@@ -36,7 +36,7 @@ VERDICT_ROLES: tuple[str, ...] = ("qa", "review")
 FOLLOW_UPS_TITLE = "follow-up"
 LIST_ITEM_RE = re.compile(r"^[-*]\s+(?P<text>\S.*)$")  # top level only: an indented line continues the one above
 FOLLOW_UP_RE = re.compile(r"^(?P<kind>bug|task)\s*:\s*(?P<text>\S.*)$", re.IGNORECASE)
-FOLLOW_UP_CLOSED_RE = re.compile(r"(?:->|→)\s*(?:(?:bugs|tasks)/\S+|dropped\s*:\s*\S)")
+FOLLOW_UP_CLOSED_RE = re.compile(r"(?:->|→)\s*(?:(?P<target>(?:bugs|tasks)/\S+)|dropped\s*:\s*\S)")
 CHECK_RE = re.compile(r"^\s*[-*]\s+\[(?P<done>[ xX])\]\s+\S")
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SKILL_FILE = "SKILL.md"
@@ -173,6 +173,7 @@ class FollowUp:
     kind: str  # "bug" or "task": what Product would register it as
     text: str  # the rest of the line, as written
     closed: bool  # Product registered it (`-> bugs/<id>`, `-> tasks/<id>`) or dropped it with a reason
+    target: str = ""  # `bugs/<id>` or `tasks/<id>` when it was registered
 
 
 @dataclass
@@ -327,15 +328,19 @@ class Change:
     @property
     def follow_ups(self) -> list[FollowUp]:
         """The findings this change left for Product, open and closed, in file order."""
-        return [
-            FollowUp(
-                kind=match.group("kind").lower(),
-                text=match.group("text").strip(),
-                closed=bool(FOLLOW_UP_CLOSED_RE.search(match.group("text"))),
-            )
-            for _, match in self._follow_up_lines()
-            if match
-        ]
+        found: list[FollowUp] = []
+        for _, match in self._follow_up_lines():
+            if match:
+                closing = FOLLOW_UP_CLOSED_RE.search(match.group("text"))
+                found.append(
+                    FollowUp(
+                        kind=match.group("kind").lower(),
+                        text=match.group("text").strip(),
+                        closed=bool(closing),
+                        target=(closing.group("target") or "") if closing else "",
+                    )
+                )
+        return found
 
     @property
     def unread_follow_ups(self) -> list[str]:
@@ -543,7 +548,7 @@ def load_items(
                 spec=normalise_ref(_as_str(meta.get("spec")), paths["specs"]) if kind != "spec" else "",
                 references=_as_list(meta.get("references")),
                 blocked_by=_as_list(meta.get(BLOCKED_BY_KEY)),
-                waits_on=_as_str(meta.get(WAITS_ON_KEY)),
+                waits_on=_as_str(meta.get(WAITS_ON_KEY) or None),  # `[]` and `false` say nothing waits
                 size=_as_str(meta.get("size")).lower(),
                 meta=meta,
                 body=document.body,

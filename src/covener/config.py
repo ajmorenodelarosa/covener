@@ -85,8 +85,8 @@ class Config:
             "# - approvals: who approves each file of a change. design and tasks: `human` (default)\n"
             "#   or `reviewer`. implementation: `human` (default) or `off`, which closes a change with\n"
             "#   no approval once QA and the reviewer pass; the archive records `approval: off`.\n"
-            "# - skills.max-bytes: `covener status` warns `skill.too-long` about a skill file (SKILL.md or\n"
-            "#   a Markdown file beside it) over this many bytes; 0 turns the warning off.\n"
+            "# - skills.max-bytes: `covener status` warns `skill.too-long` about any Markdown file of a\n"
+            "#   skill (SKILL.md or a reference file) over this many bytes; 0 turns the warning off.\n"
         )
         return header + yaml.safe_dump(self.to_dict(), sort_keys=False)
 

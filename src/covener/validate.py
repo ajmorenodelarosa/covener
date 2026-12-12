@@ -14,6 +14,7 @@ from .repo import (
     APPROVED_BY_KEY,
     BLOCKED_BY_KEY,
     SIZES,
+    SKILL_FILE,
     SKILL_NAME_RE,
     WAITS_ON_KEY,
     Change,
@@ -103,11 +104,12 @@ def _check_skills(repo: Repository, report: Report) -> None:
         budget = repo.config.skill_bytes
         for path, size in skill.sizes.items():
             if budget and size > budget:
+                fix = "move detail into reference/" if path == f"{skill.path}/{SKILL_FILE}" else "split the file"
                 report.warning(
                     "skill.too-long",
                     path,
                     f"{size:,} bytes, over the budget of {budget:,} (skills.max-bytes in .covener/config.yaml): "
-                    "split it, move detail into reference/, or delete what a check already enforces",
+                    f"{fix}, or delete what a check already enforces",
                 )
         if not skill.name or not skill.description:
             report.error("skill.incomplete", skill.path, "SKILL.md needs 'name' and 'description' in its front matter")
@@ -440,6 +442,12 @@ def _check_follow_ups(repo: Repository, report: Report) -> None:
                     f"Product: register or drop the follow-up in {change.implementation_file}: "
                     f"{follow_up.kind}: {follow_up.text}",
                     *change.items,
+                )
+            elif follow_up.target and parse_item_ref(follow_up.target, repo.config.paths) not in repo.item_by_key:
+                report.warning(
+                    "change.follow-up-unknown-target",
+                    change.implementation_file,
+                    f"a follow-up is closed with -> {follow_up.target}, which does not exist",
                 )
         if not change.archived:
             for line in change.unread_follow_ups:
