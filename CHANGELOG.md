@@ -75,8 +75,15 @@ listed first under Changed.
 - **Open questions carry their recommended answer.** In the spec template and in Product's prompt:
   each open question of a spec comes with the answer Product recommends, so approving the spec
   accepts it instead of leaving the question open in an approved file.
-- The prompts and the AGENTS.md block stay within a few lines of their 0.11.0 size: each new rule
-  is stated once, in AGENTS.md or the template that carries it, and the prompts point to it.
+- **The prompts are pruned, and their wording changed.** The AGENTS.md block and the five agent
+  prompts are about 40% shorter (5,953 words to 3,475): each states the goal and the boundaries
+  and trusts judgement for the rest. Cut: rules stated twice, rationale, procedure the change
+  templates already carry, and checks the CLI enforces by refusing or that `status` names as the
+  next step. Kept: who may set `status: approved`, the gates and when to escalate, what `fail`
+  means, that evidence runs once, one commit per change, and the planner never skipping an item.
+  The behaviour is meant to be the same, but this is a rewording an agent reads differently, not a
+  refactor: read the diff once after upgrading. A new test, `tests/test_prompts.py`, lists the
+  load-bearing phrases each prompt must still state, so later pruning cannot drop one by accident.
 
 ### Upgrading
 ```bash
