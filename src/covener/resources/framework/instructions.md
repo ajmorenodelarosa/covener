@@ -24,8 +24,8 @@ source of truth, the conversation is the interface, and humans approve.
 - Skills, this project's conventions: `skills/<name>/SKILL.md` in the Agent Skills open standard
   (`.claude/skills` and `.agents/skills` hold one link per skill). Read the skill for the layer you
   are touching before writing code, and `skills/architecture/SKILL.md` before designing: it holds
-  the shape of the system and the decisions every change must respect. `frontend`, `backend` and
-  `architecture` ship as templates to fill in
+  the shape of the system and the decisions every change must respect. `frontend`, `backend`,
+  `architecture` and `verification` ship as templates to fill in
 - State model: `.covener/states.yaml`; role mapping and who approves each gate: `.covener/config.yaml`
 
 ### The cycle

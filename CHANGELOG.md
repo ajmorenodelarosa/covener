@@ -7,6 +7,17 @@ Every new field and section is optional, and the `--json` additions (`blocked`, 
 listed first under Changed.
 
 ### Added
+- **Agents check their work by running it.** A fourth starter skill, `verification`, a template to
+  fill in like the others: how the project is started, how a change is checked for real (the tests
+  it touches, the build, a real request against the running API, the page opened in a browser,
+  behaviour through the accessibility snapshot and screenshots only for layout, never committed)
+  and what evidence to record. The engineer and QA preload it through `skills:` in their front
+  matter; no prompt text was added. Independent QA and review are unchanged: a self-check narrows
+  what they find, it does not replace them, since tests an agent writes for its own code bias its
+  own debugging (Chen et al., ACL 2025, arXiv:2501.12793). When `init` finds a web framework in a
+  `package.json` (the root or two folders down, `node_modules` aside) and no Playwright server in
+  `.mcp.json` or `.cursor/mcp.json`, it prints the entry to add; it installs and writes nothing,
+  and needs no Node to run.
 - **Follow-ups the CLI reads.** What a change finds and does not fix is one line under
   `## Follow-ups` in its `implementation.md`:
   `- bug|task: <the property in one line> — <place> (qa|review|engineer)`. The Product agent closes
@@ -88,6 +99,8 @@ git diff
 `specs/TEMPLATE.md`, `bugs/TEMPLATE.md`, `tasks/TEMPLATE.md` and your skills are yours and are not
 rewritten: copy the optional front matter line and the open-questions line from this entry if you
 want them there, and the Decisions bar into your own architecture skill.
+`covener init --install-agents` adds `skills/verification/SKILL.md`; front matter is yours, so add
+`skills: [verification]` to your engineer and QA yourself.
 
 ## [0.11.0] - 2026-10-05
 
