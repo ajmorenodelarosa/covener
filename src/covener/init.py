@@ -313,6 +313,54 @@ def register_mcp(root: Path, tools: list[str], report: InitReport) -> None:
             report.kept.append(rel)
 
 
+# A dependency on one of these in a package.json means pages an agent can open in a browser.
+WEB_UI_PACKAGES: frozenset[str] = frozenset(
+    {"react-dom", "vue", "svelte", "@angular/core", "next", "nuxt", "solid-js", "preact", "astro", "lit"}
+)
+PLAYWRIGHT_MCP = '"playwright": {"command": "npx", "args": ["@playwright/mcp@latest"]}'
+
+
+def web_ui_package(root: Path) -> str | None:
+    """The web UI dependency of a package.json at the root or up to two folders down, if any."""
+    candidates = [root / "package.json", *sorted(root.glob("*/package.json")), *sorted(root.glob("*/*/package.json"))]
+    for path in candidates:
+        parts = path.relative_to(root).parts[:-1]
+        if any(part == "node_modules" or part.startswith(".") for part in parts) or not path.is_file():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (ValueError, OSError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        sections = [data.get(key) for key in ("dependencies", "devDependencies")]
+        names = {name for section in sections if isinstance(section, dict) for name in section}
+        found = sorted(names & WEB_UI_PACKAGES)
+        if found:
+            return f"{path.relative_to(root).as_posix()} depends on {found[0]}"
+    return None
+
+
+def suggest_browser_mcp(root: Path, tools: list[str], report: InitReport) -> None:
+    """Point at the Playwright MCP when the project has a web UI; never write or install it."""
+    reason = web_ui_package(root)
+    if reason is None:
+        return
+    configs = {"claude": ".mcp.json", "cursor": ".cursor/mcp.json"}
+    for relative in configs.values():
+        try:
+            if "playwright" in (root / relative).read_text(encoding="utf-8").lower():
+                return
+        except (OSError, UnicodeDecodeError):
+            continue
+    files = " or ".join(f"`{configs[tool]}`" for tool in tools if tool in configs)
+    report.notes.append(
+        f"This project has a web UI ({reason}). For agents to open its pages when they verify a change "
+        f"(skills/verification), add the Playwright MCP server under `mcpServers` in {files or 'your MCP config'}: "
+        f"{PLAYWRIGHT_MCP}. It needs Node; nothing was installed."
+    )
+
+
 def detect_existing(root: Path) -> list[str]:
     return [label for relative, label in DETECTABLE if (root / relative).exists()]
 
@@ -461,6 +509,7 @@ def initialize(
         report.notes += [f"[{adapter.title}] {note}" for note in result.notes]
 
     register_mcp(root, selected, report)
+    suggest_browser_mcp(root, selected, report)
 
     if not report.git_repo:
         report.notes.append("No git repository detected; initialised the current directory. Run `git init` when ready.")

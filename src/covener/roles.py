@@ -17,4 +17,4 @@ DEFAULT_AGENT_NAMES: dict[str, str] = {
 ROLE_KEYS: tuple[str, ...] = tuple(DEFAULT_AGENT_NAMES)
 
 # Starter skills installed on first init (skills/<name>/SKILL.md), templates to fill in.
-STARTER_SKILLS: tuple[str, ...] = ("frontend", "backend", "architecture")
+STARTER_SKILLS: tuple[str, ...] = ("frontend", "backend", "architecture", "verification")

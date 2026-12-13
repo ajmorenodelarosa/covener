@@ -41,9 +41,9 @@ Claude Code, Cursor or any tool that reads `AGENTS.md` into a development team y
   as blocked. Nothing to maintain, nothing for a team to collide on.
 - **Skills carry your conventions.** `skills/<name>/SKILL.md` in the Agent Skills open standard,
   linked one by one into `.claude/skills` (Claude Code) and `.agents/skills` (Cursor, Codex,
-  Copilot). `frontend`, `backend` and `architecture` ship as templates to fill in; a convention
-  broken twice becomes a line in one of them, or a check when a machine can verify it, and a
-  decision that is hard to reverse becomes a line in `architecture`.
+  Copilot). `frontend`, `backend`, `architecture` and `verification` ship as templates to fill in;
+  a convention broken twice becomes a line in one of them, or a check when a machine can verify
+  it, and a decision that is hard to reverse becomes a line in `architecture`.
 - **Knowledge is evidence.** Regulations and contracts in `knowledge/` become a page-anchored corpus
   with a citation graph; specs cite `file#page-N`, the reviewer verifies, and `status` flags dangling
   references.
@@ -329,7 +329,7 @@ Tasks
   Open: 1
   Done: 0
 
-Skills: architecture, backend, frontend
+Skills: architecture, backend, frontend, verification
 
 Backlog
   Items: 4
@@ -597,6 +597,7 @@ what a skill is for.
 skills/frontend/SKILL.md      structure, state, data fetching, forms, styling, accessibility, tests
 skills/backend/SKILL.md       layout, API contracts, data and migrations, errors, authorisation, logs
 skills/architecture/SKILL.md  shape, boundaries, patterns, data ownership, the decisions every change respects
+skills/verification/SKILL.md  how the project starts and how a change is checked by running it, and what to record
 skills/<yours>/SKILL.md       api-design, data-migrations, mobile, whatever your stack needs
 skills/<name>/reference/…     longer material the agent reads only when it needs it
 skills/<name>/scripts/…       scripts it runs instead of writing code
@@ -620,8 +621,8 @@ skills can sit in `.claude/skills/` next to Covener's, untouched. Agents are lin
 one file at a time. Where symlinks are unavailable (Windows without Developer Mode) the entries are
 copied and `init` says so; re-run it after editing.
 
-`frontend`, `backend` and `architecture` ship as templates with the sections that matter and a done
-checklist.
+`frontend`, `backend`, `architecture` and `verification` ship as templates with the sections that
+matter and, for the first three, a done checklist.
 Until you fill them in, `covener status` marks them `(template)` and tells you to, because an empty
 skill is worse than none: the agent falls back on generic habits.
 
@@ -636,6 +637,12 @@ that scoping is yours to keep. The reviewer checks the change against them, and 
 is broken twice, the finding comes with one proposed line for the skill, or, when a machine can
 check the rule, with a task for that check instead. That is how a project's conventions accumulate
 instead of being re-explained every session.
+
+The engineer and QA preload `verification` (the `skills:` line of their front matter) and check a
+change by running it, not only by reading it: the tests it touches, the build, a real request
+against the running API and, for a web UI, the page opened in a browser. That self-check does not
+replace QA or the review. When `init` finds a web framework in a `package.json`, it says how to add
+the Playwright MCP server for that browser; it installs and writes nothing.
 
 Accumulating has a cost: a skill is read whole, every time. `status` warns `skill.too-long` when
 any Markdown file of a skill, `SKILL.md` or a reference file, passes 30,000 bytes. That is about 7,500 tokens, well
