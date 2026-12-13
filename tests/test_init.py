@@ -70,6 +70,9 @@ def test_a_web_ui_gets_a_hint_for_the_browser_mcp_and_nothing_written(tmp_path: 
     assert len(hint) == 1 and "apps/web/package.json depends on react-dom" in hint[0] and "`.mcp.json`" in hint[0]
     mcp_json = tmp_path / ".mcp.json"
     assert not (mcp_json.exists() and "playwright" in mcp_json.read_text(encoding="utf-8"))
+    # A byte-order mark, as some Windows editors write it, does not hide the framework.
+    (tmp_path / "apps" / "web" / "package.json").write_bytes(b'\xef\xbb\xbf{"dependencies": {"vue": "3"}}')
+    assert any("apps/web/package.json depends on vue" in note for note in initialize(tmp_path, tools=["claude"]).notes)
     # Once the project has the server, the hint stops.
     write(tmp_path, ".mcp.json", '{"mcpServers": {"playwright": {"command": "npx"}}}')
     assert not any("Playwright" in note for note in initialize(tmp_path, tools=["claude"]).notes)

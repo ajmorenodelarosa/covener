@@ -8,9 +8,9 @@ description: How this project is started and how a change is checked by running 
 <!-- TODO: under Start and Check a change, write this project's own commands, URLs and test users
 in place of the descriptions. Keep it to what an agent runs, not advice. -->
 
-Reading a diff shows what the code says; running it shows what it does. Check your own work this
-way before you hand it over. It does not replace QA or the review: it leaves them what you could
-not see.
+How to run a change rather than only read it. The engineer uses it to check its own work before
+handing over; QA uses it for what it re-runs under *Evidence runs once*. It replaces neither QA nor
+the review.
 
 ## Start
 The commands that bring the project up from a clean checkout — dependencies, database, seed data,
@@ -24,9 +24,8 @@ the servers — the URL each part answers on, and how to stop only what you star
   live, never the credentials.
 - **The web UI:** the page opened in a browser (the Playwright MCP, or the harness's own browser).
   Check behaviour with the accessibility snapshot: roles, names, states, what an action changes.
-  Take screenshots only for layout — clipping, overlap, wrapping — at phone width (390 px) and
-  desktop width (1280 px). Screenshots are working material: keep them outside the repository and
-  never commit them.
+  Take screenshots only for layout — clipping, overlap, wrapping — at phone and desktop width.
+  Screenshots are working material: keep them outside the repository and never commit them.
 
 ## Evidence
 In `implementation.md`, one line per check: the command and its exit code, the request and the

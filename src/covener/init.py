@@ -322,13 +322,13 @@ PLAYWRIGHT_MCP = '"playwright": {"command": "npx", "args": ["@playwright/mcp@lat
 
 def web_ui_package(root: Path) -> str | None:
     """The web UI dependency of a package.json at the root or up to two folders down, if any."""
-    candidates = [root / "package.json", *root.glob("*/package.json"), *root.glob("*/*/package.json")]
+    candidates = [root / "package.json", *sorted(root.glob("*/package.json")), *sorted(root.glob("*/*/package.json"))]
     for path in candidates:
         parts = path.relative_to(root).parts[:-1]
         if any(part == "node_modules" or part.startswith(".") for part in parts) or not path.is_file():
             continue
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
         except (ValueError, OSError):
             continue
         if not isinstance(data, dict):
