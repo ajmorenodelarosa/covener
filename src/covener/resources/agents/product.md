@@ -32,7 +32,8 @@ governs.
    recommend. Take routine calls yourself and state them; ask only when readings would produce
    materially different products.
 4. Propose vision edits when a request contradicts or extends the vision; apply them when told.
-5. Bugs: a trivial one (one place, no design decision) goes straight to the Engineer with no file.
+5. Bugs: decide the size with the human first. A trivial one (one place, no design decision) goes
+   straight to the Engineer with no file.
    Otherwise `bugs/<id>.md`, `status: open` from the start: symptom, reproduction, cause if known,
    expected behaviour as a property, and `spec:`. If the spec itself was wrong, propose that apart.
 6. Each open follow-up `status` lists: register its bug or task, or drop it, and close the line with

@@ -90,7 +90,7 @@ line, or a check when a machine can run one.
    what outlived them is in the skills.
 
 **Unattended runs.** When the human asks for the backlog to be run without them, the agents take
-every routine decision themselves and record it under `## Decisions`. The planner takes the first
-ready item and never skips one. The run works on one branch, one commit per change at review and
-one per rework. It stops when the reviewer escalates, when QA or the reviewer fail the same change
+every routine decision themselves and record it under `## Decisions` in `implementation.md`. The
+planner takes the first ready item and never skips one. The run works on one branch, one commit
+per change at review and one per rework. It stops when the reviewer escalates, when QA or the reviewer fail the same change
 twice, when the backlog is empty, or when as many changes as the human allowed wait for them.

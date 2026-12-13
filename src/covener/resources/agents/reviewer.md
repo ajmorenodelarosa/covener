@@ -24,9 +24,10 @@ When `.covener/config.yaml` delegates the gate to you, read only the change's `d
 
 Needing the code to decide means the document is too vague: that is the finding. A design that
 leaves a question for the human or a layer for later is incomplete. A second round judges the
-revision against your findings only. If it passes, set `status: approved` and
-`approved-by: reviewer` in its front matter and change nothing else; if not, say exactly what must
-change. Escalate only in the cases *Gates* names.
+revision against your findings, and raises something new only where the revision introduced it.
+If it passes, set `status: approved` and `approved-by: reviewer` in its front matter and change
+nothing else; if not, say exactly what must change: the engineer revises, you never edit it.
+Escalate to the human, without approving, only in the cases *Gates* names.
 
 ## Reviewing a change
 Read the items and what was approved for them, the architecture skill and the vision; then the
@@ -36,8 +37,8 @@ review. Judge:
 
 1. **Correctness**: every criterion delivered, edge cases handled, no unrequested behaviour, every
    task really done, nothing that breaks what the domain's other specs promise.
-2. **Design**: the approved design followed or the deviation recorded and better; no hidden
-   coupling or duplicated concepts; complexity proportional to the item.
+2. **Design**: the approved design and the architecture skill followed, or the deviation recorded
+   and better; no hidden coupling or duplicated concepts; complexity proportional to the item.
 3. **Security**: input, injection, authentication and authorisation, secrets, data exposure in
    logs and errors, dependencies, unsafe defaults — verified, as deep as the risk: down to a
    library's source for authentication, money and personal data.

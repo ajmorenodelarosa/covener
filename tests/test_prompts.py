@@ -36,17 +36,21 @@ INVARIANTS: dict[str, tuple[str, ...]] = {
         "one commit per change at review, one per rework, one for the archive",
         "without evidence from `knowledge/`",
         "never skips one",
+        "a `## qa` and a `## review` entry",
+        "`implementation.md` to `status: review`",
+        "under `## decisions` in `implementation.md`",
     ),
     "agents/engineer.md": (
         "no code until it is approved",
         "the regression test that reproduces it comes first",
         "run the suite once over the final state",
-        "in parallel",
+        "for their entries, in parallel",
         "never set `status: approved` or write `approval: off`",
     ),
     "agents/qa.md": (
         "it must fail there and pass with the fix",
         "*evidence runs once*",
+        "append a `## qa` entry",
         "you never change application code",
         "never set `status: approved`",
     ),
@@ -56,6 +60,9 @@ INVARIANTS: dict[str, tuple[str, ...]] = {
         "never on a spec or `implementation.md`",
         "you never edit code or tests",
         "never repeat what others ran",
+        "append a `## review` entry",
+        "you never edit it",
+        "without approving",
     ),
     "agents/planner.md": (
         "you never skip one",
@@ -68,6 +75,7 @@ INVARIANTS: dict[str, tuple[str, ...]] = {
         "`status: open` from the start",
         "you never set `status: approved` on a spec",
         "with no evidence, say",
+        "`-> bugs/<id>`, `-> tasks/<id>` or `-> dropped: <reason>`",
     ),
 }
 
