@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-13
+
 Every new field and section is optional, and the `--json` additions (`blocked`, `follow_ups`,
 `governance.open_follow_ups`, `size`, `worktrees`) are additive. Three defaults do change; they are
 listed first under Changed.
@@ -93,22 +95,33 @@ listed first under Changed.
   next step. Kept: who may set `status: approved`, the gates and when to escalate, what `fail`
   means, that evidence runs once, one commit per change, and the planner never skipping an item.
   One rule is stricter: Product no longer sets a spec `approved` when the human tells it to; only
-  the human sets it. Otherwise the behaviour is meant to be the same, but this is a rewording an agent reads differently, not a
-  refactor: read the diff once after upgrading. A new test, `tests/test_prompts.py`, lists the
-  load-bearing phrases each prompt must still state, so later pruning cannot drop one by accident.
+  the human sets it. Otherwise the behaviour is meant to be the same, but this is a rewording an
+  agent reads differently, not a refactor: read the diff once after upgrading. A new test,
+  `tests/test_prompts.py`, lists the load-bearing phrases each prompt must still state, so later
+  pruning cannot drop one by accident.
 
 ### Upgrading
 ```bash
 pip install -U covener            # uv: uv tool install --reinstall --refresh "covener[mcp]"
 git commit -am "wip"
-covener init --update-defaults    # the new prompts and change templates, keeping your front matter
+covener init --update-defaults --install-agents
 git diff
+```
+`--update-defaults` rewrites the agent prompts and `changes/TEMPLATE/` (the AGENTS.md block is
+refreshed by any `init`); `--install-agents` adds the new `skills/verification/SKILL.md`, which a
+plain `init` only reports as missing (it also restores the default definition of any configured
+role whose agent file you deleted; set that role to `off` first if you meant it). The prompt wording changed throughout (see *The prompts are
+pruned* above): read the diff once, and move any rule you had added inside a prompt into a skill.
+Front matter is yours and is kept, so add the new skill to `agents/engineer.md` and `agents/qa.md`
+by hand:
+```yaml
+skills:
+  - verification
 ```
 `specs/TEMPLATE.md`, `bugs/TEMPLATE.md`, `tasks/TEMPLATE.md` and your skills are yours and are not
 rewritten: copy the optional front matter line and the open-questions line from this entry if you
-want them there, and the Decisions bar into your own architecture skill.
-`covener init --install-agents` adds `skills/verification/SKILL.md`; front matter is yours, so add
-`skills: [verification]` to your engineer and QA yourself.
+want them there, and the Decisions bar into your own architecture skill. With a web UI, `init`
+prints the Playwright MCP entry to add; nothing is installed.
 
 ## [0.11.0] - 2026-10-05
 
